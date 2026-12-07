@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -34,21 +35,28 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,6 +90,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.data.PlayerProgress
 import com.example.game.DifficultyGroup
 import com.example.game.LevelCatalog
@@ -108,34 +117,56 @@ private val HeroSWaveShape = GenericShape { size, _ ->
     close()
 }
 
+private fun toRomanNumeral(number: Int): String = when (number) {
+    1 -> "I"
+    2 -> "II"
+    3 -> "III"
+    4 -> "IV"
+    5 -> "V"
+    6 -> "VI"
+    7 -> "VII"
+    8 -> "VIII"
+    9 -> "IX"
+    10 -> "X"
+    11 -> "XI"
+    12 -> "XII"
+    13 -> "XIII"
+    14 -> "XIV"
+    15 -> "XV"
+    16 -> "XVI"
+    17 -> "XVII"
+    18 -> "XVIII"
+    19 -> "XIX"
+    20 -> "XX"
+    else -> number.toString()
+}
+
 @Composable
 fun GardenHubScreen(
     progress: PlayerProgress,
     onSelectLevel: (Int) -> Unit,
+    onPlayDaily: () -> Unit = {},
     onOpenTutorial: () -> Unit,
     onQuickToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalFireflyColors.current
-    val totalLevels = LevelCatalog.levels.size
+    val totalLevels = LevelCatalog.TOTAL_LEVELS
     val highestUnlockedId = progress.highestUnlockedLevelId(totalLevels)
     val nextLevel = remember(highestUnlockedId) { LevelCatalog.byId(highestUnlockedId) }
     val completedCount = progress.completedLevels.size
+    val dailyDateKey = remember { LevelCatalog.dailyPuzzleForToday().first }
+    val dailySolved = progress.isDailySolved(dailyDateKey)
 
     var selectedGroup by remember(nextLevel.group) { mutableStateOf(nextLevel.group) }
     val groupLevels = remember(selectedGroup) {
-        LevelCatalog.levels.filter { it.group == selectedGroup }
+        LevelCatalog.levelsForChapter(selectedGroup)
     }
-    val groupIndex = DifficultyGroup.entries.indexOf(selectedGroup) + 1
-    val groupRoman = when (groupIndex) {
-        1 -> "I"
-        2 -> "II"
-        3 -> "III"
-        else -> "IV"
-    }
+    val groupRoman = toRomanNumeral(selectedGroup.chapterNumber)
     val doneInGroup = groupLevels.count { it.id in progress.completedLevels }
-    val groupRatio = (doneInGroup.toFloat() / groupLevels.size.toFloat()).coerceIn(0f, 1f)
+    val groupRatio = (doneInGroup.toFloat() / groupLevels.size.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
+    var showChaptersDialog by remember { mutableStateOf(false) }
     var lockedNoticeMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(lockedNoticeMessage) {
         if (lockedNoticeMessage != null) {
@@ -159,7 +190,7 @@ fun GardenHubScreen(
             contentPadding = PaddingValues(bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Illustrated S-Wave Botanical Hero Banner (PDF Pages 2 & 6)
+            // Illustrated S-Wave Botanical Hero Banner
             item {
                 IllustratedHeroBanner(
                     groupRoman = groupRoman,
@@ -168,27 +199,68 @@ fun GardenHubScreen(
                     groupTotal = groupLevels.size,
                     groupRatio = groupRatio,
                     nextLevelId = nextLevel.id,
-                    allCompleted = completedCount == totalLevels,
+                    allCompleted = completedCount >= totalLevels,
                     onContinue = { onSelectLevel(nextLevel.id) },
                     onQuickToggleTheme = onQuickToggleTheme,
                     onOpenTutorial = onOpenTutorial
                 )
             }
 
-            // Chapter Filter Pills (allows browsing Chapters I - IV)
+            // Offline Daily Night-Garden Challenge Card
+            item {
+                DailyChallengeBannerCard(
+                    dateKey = dailyDateKey,
+                    solvedToday = dailySolved,
+                    onClick = onPlayDaily,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+            }
+
+            // Chapter Filter Pills (All 20 Chapters modal trigger + horizontal quick chips)
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DifficultyGroup.entries.forEachIndexed { idx, group ->
+                    // Almanac Drawer trigger for instant jumping across 20 chapters
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .height(40.dp)
+                            .shadow(
+                                elevation = if (!colors.isDark) 3.dp else 0.dp,
+                                shape = RoundedCornerShape(50),
+                                ambientColor = Color.Black.copy(alpha = 0.12f)
+                            )
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, colors.goldAccent.copy(alpha = 0.55f), RoundedCornerShape(50))
+                            .clickable { showChaptersDialog = true }
+                            .padding(horizontal = 14.dp)
+                            .testTag("open_chapters_dialog")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GridView,
+                            contentDescription = "All 20 chapters",
+                            tint = colors.goldAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Chapters (${selectedGroup.chapterNumber}/20)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    DifficultyGroup.entries.forEach { group ->
                         val isSelected = selectedGroup == group
-                        val chapterUnlocked = LevelCatalog.levels
-                            .firstOrNull { it.group == group }
-                            ?.let { progress.isLevelUnlocked(it.id) } ?: true
+                        val firstLevelId = (group.chapterNumber - 1) * 30 + 1
+                        val chapterUnlocked = progress.isLevelUnlocked(firstLevelId)
                         val shortName = group.title.substringAfter(" ")
                         val bg = if (isSelected) colors.tealAccent else MaterialTheme.colorScheme.surface
                         val fg = when {
@@ -225,7 +297,7 @@ fun GardenHubScreen(
                                 Spacer(modifier = Modifier.width(5.dp))
                             }
                             Text(
-                                text = "${idx + 1}. $shortName",
+                                text = "${group.chapterNumber}. $shortName",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = fg
                             )
@@ -234,7 +306,7 @@ fun GardenHubScreen(
                 }
             }
 
-            // Illustrated Winding S-Curve Level Map
+            // Illustrated Winding S-Curve Level Map (30 levels for selected chapter)
             item(key = selectedGroup.name) {
                 IllustratedWindingLevelPath(
                     levels = groupLevels,
@@ -292,6 +364,260 @@ fun GardenHubScreen(
             }
         }
     }
+
+    if (showChaptersDialog) {
+        ChaptersAlmanacDialog(
+            selectedGroup = selectedGroup,
+            progress = progress,
+            onSelectGroup = { group ->
+                selectedGroup = group
+                showChaptersDialog = false
+            },
+            onDismiss = { showChaptersDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun DailyChallengeBannerCard(
+    dateKey: String,
+    solvedToday: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalFireflyColors.current
+    val shape = RoundedCornerShape(24.dp)
+    val accent = if (solvedToday) colors.tealAccent else colors.goldAccent
+
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = if (colors.isDark) 8.dp else 5.dp,
+                shape = shape,
+                ambientColor = accent.copy(alpha = 0.22f)
+            )
+            .clip(shape)
+            .border(1.2.dp, accent.copy(alpha = 0.55f), shape)
+            .clickable(onClick = onClick)
+            .testTag("daily_puzzle_button")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (solvedToday) Icons.Rounded.AutoAwesome else Icons.Rounded.CalendarMonth,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "DAILY NIGHT GARDEN",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                        color = accent,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "7×7 Sanctuary • $dateKey",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = accent,
+                contentColor = if (colors.isDark) Color(0xFF0B1120) else Color.White
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    if (solvedToday) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Text(
+                        text = if (solvedToday) "Solved" else "Play",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChaptersAlmanacDialog(
+    selectedGroup: DifficultyGroup,
+    progress: PlayerProgress,
+    onSelectGroup: (DifficultyGroup) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalFireflyColors.current
+    val shape = RoundedCornerShape(28.dp)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp)
+                .border(1.dp, colors.cardBorder, shape)
+                .testTag("chapters_dialog")
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "ALL 20 CHAPTERS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.tealAccent
+                        )
+                        Text(
+                            text = "${progress.completedLevels.size} / ${LevelCatalog.TOTAL_LEVELS} Levels",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close chapters list",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(DifficultyGroup.entries) { group ->
+                        val startId = (group.chapterNumber - 1) * 30 + 1
+                        val endId = group.chapterNumber * 30
+                        val doneCount = (startId..endId).count { it in progress.completedLevels }
+                        val unlocked = progress.isLevelUnlocked(startId)
+                        val isCurrent = group == selectedGroup
+                        val rowShape = RoundedCornerShape(18.dp)
+
+                        Surface(
+                            shape = rowShape,
+                            color = if (isCurrent) {
+                                colors.tealAccent.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(rowShape)
+                                .border(
+                                    width = if (isCurrent) 1.5.dp else 1.dp,
+                                    color = if (isCurrent) colors.tealAccent else colors.cardBorder,
+                                    shape = rowShape
+                                )
+                                .clickable { onSelectGroup(group) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        if (!unlocked) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Lock,
+                                                contentDescription = "Locked chapter",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                        }
+                                        Text(
+                                            text = "${toRomanNumeral(group.chapterNumber)}. ${group.title}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = "$doneCount/30",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (doneCount == 30) colors.goldAccent else colors.tealAccent,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = group.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                LinearProgressIndicator(
+                                    progress = { (doneCount / 30f).coerceIn(0f, 1f) },
+                                    color = if (doneCount == 30) colors.goldAccent else colors.tealAccent,
+                                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(50))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -329,7 +655,6 @@ private fun IllustratedHeroBanner(
             .clip(HeroSWaveShape)
             .background(heroGradient)
     ) {
-        // Botanical line-art & celestial details inside the S-wave banner
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -339,7 +664,6 @@ private fun IllustratedHeroBanner(
             val lineTint = if (colors.isDark) Color(0xFF7BE3D5).copy(alpha = 0.28f) else Color(0xFF0D9488).copy(alpha = 0.28f)
 
             if (colors.isDark) {
-                // Crescent moon top-center/right + tiny star glints
                 val moonCenter = Offset(w * 0.62f, h * 0.25f)
                 drawCircle(color = FireflyGoldBright.copy(alpha = 0.90f), radius = 15f, center = moonCenter)
                 drawCircle(color = Color(0xFF172D4B), radius = 13f, center = Offset(moonCenter.x + 6f, moonCenter.y - 3f))
@@ -351,7 +675,6 @@ private fun IllustratedHeroBanner(
                     drawCircle(color = FireflyGoldBright.copy(alpha = 0.55f), radius = 2.5f, center = sp)
                 }
             } else {
-                // Soft sun & delicate butterfly line-art for Daylight hero
                 val sunC = Offset(w * 0.28f, h * 0.22f)
                 drawCircle(color = Color(0xFF0D9488).copy(alpha = 0.35f), radius = 9f, center = sunC, style = Stroke(2f))
                 for (r in 0 until 8) {
@@ -366,17 +689,14 @@ private fun IllustratedHeroBanner(
                         )
                     }
                 }
-                // Minimal butterfly silhouette top right
                 val bf = Offset(w * 0.87f, h * 0.26f)
                 drawOval(color = lineTint, topLeft = Offset(bf.x - 14f, bf.y - 10f), size = Size(12f, 16f), style = Stroke(2f))
                 drawOval(color = lineTint, topLeft = Offset(bf.x + 2f, bf.y - 10f), size = Size(12f, 16f), style = Stroke(2f))
             }
 
-            // Delicate botanical fronds along the S-wave corners
             drawBotanicalSpray(origin = Offset(w * 0.05f, h * 0.88f), tiltDeg = 28f, scale = 1.0f, tint = lineTint)
             drawBotanicalSpray(origin = Offset(w * 0.90f, h * 0.84f), tiltDeg = -22f, scale = 1.15f, tint = lineTint)
 
-            // Glowing S-wave rim highlight
             val rim = Path().apply {
                 moveTo(0f, h * 0.90f)
                 cubicTo(w * 0.30f, h * 0.72f, w * 0.76f, h * 1.03f, w, h * 0.86f)
@@ -419,7 +739,6 @@ private fun IllustratedHeroBanner(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Circular progress ring matching PDF pages 2 & 6 (12/15)
                 Box(
                     modifier = Modifier
                         .size(64.dp)
@@ -563,9 +882,9 @@ private fun IllustratedWindingLevelPath(
     val colors = LocalFireflyColors.current
     val density = LocalDensity.current
     val nodeSize = 64.dp
-    val stepY = 92.dp
+    val stepY = 96.dp
     val topMargin = 22.dp
-    val bottomMargin = 26.dp
+    val bottomMargin = 30.dp
     val totalHeight = topMargin + stepY * (levels.size - 1).coerceAtLeast(0) + nodeSize + bottomMargin
 
     val pulse = rememberInfiniteTransition(label = "current_node_pulse")
@@ -609,7 +928,6 @@ private fun IllustratedWindingLevelPath(
         }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Layered rolling illustrated garden hills & ferns behind the S-curve path
             drawGardenHillsBackdrop(
                 w = size.width,
                 h = size.height,
@@ -683,10 +1001,12 @@ private fun IllustratedWindingLevelPath(
             val isDone = level.id in progress.completedLevels
             val isUnlocked = progress.isLevelUnlocked(level.id)
             val isCurrent = level.id == highlightedLevelId && !isDone && isUnlocked
+            val earnedStars = progress.starsForLevel(level.id)
 
             IllustratedLevelMedallion(
                 level = level,
                 isDone = isDone,
+                earnedStars = earnedStars,
                 isUnlocked = isUnlocked,
                 isCurrent = isCurrent,
                 haloAlpha = pulseAlpha,
@@ -712,7 +1032,6 @@ private fun DrawScope.drawGardenHillsBackdrop(
     val hill2 = if (isDark) Color(0xFF13254B).copy(alpha = 0.58f) else Color(0xFFAAD977).copy(alpha = 0.36f)
     val fernColor = if (isDark) Color(0xFF1D3A4F) else Color(0xFF6BA858).copy(alpha = 0.45f)
 
-    // Repeat soft rolling hills every ~440px down the scroll track
     var y = 260f
     var flip = false
     while (y < h - 80f) {
@@ -732,7 +1051,6 @@ private fun DrawScope.drawGardenHillsBackdrop(
         }
         drawPath(hillPath, color = if (flip) hill1 else hill2)
 
-        // Subtle side fern tufts & stepping stones along the margin
         val sideX = if (flip) w * 0.08f else w * 0.90f
         drawBotanicalSpray(
             origin = Offset(sideX, y + 65f),
@@ -755,6 +1073,7 @@ private fun DrawScope.drawGardenHillsBackdrop(
 private fun IllustratedLevelMedallion(
     level: LevelDefinition,
     isDone: Boolean,
+    earnedStars: Int,
     isUnlocked: Boolean,
     isCurrent: Boolean,
     haloAlpha: Float,
@@ -777,7 +1096,7 @@ private fun IllustratedLevelMedallion(
     }
 
     val a11yLabel = when {
-        isDone -> "Level ${level.id}, ${level.name}, completed"
+        isDone -> "Level ${level.id}, ${level.name}, completed with $earnedStars stars"
         isUnlocked -> "Level ${level.id}, ${level.name}, unlocked"
         else -> "Level ${level.id}, locked until level ${level.id - 1} is completed"
     }
@@ -790,7 +1109,6 @@ private fun IllustratedLevelMedallion(
             modifier = Modifier.size(64.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Outer radial glow halo on current level
             if (isCurrent) {
                 Box(
                     modifier = Modifier
@@ -824,13 +1142,14 @@ private fun IllustratedLevelMedallion(
             ) {
                 Text(
                     text = "${level.id}",
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = if (level.id >= 100) 17.sp else 20.sp
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = fgColor
                 )
             }
 
-            // Top-right Check or Lock circular badge matching PDF pages 2 & 6
             if (isDone) {
                 Box(
                     modifier = Modifier
@@ -848,7 +1167,6 @@ private fun IllustratedLevelMedallion(
                         modifier = Modifier.size(13.dp)
                     )
                 }
-                // Tiny lantern pip at bottom-right
                 Canvas(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -889,7 +1207,20 @@ private fun IllustratedLevelMedallion(
             }
         }
 
-        if (isCurrent) {
+        if (isDone && earnedStars > 0) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                repeat(3) { starIdx ->
+                    val filled = starIdx < earnedStars
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = if (filled) colors.goldBright else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        } else if (isCurrent) {
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = "CURRENT",

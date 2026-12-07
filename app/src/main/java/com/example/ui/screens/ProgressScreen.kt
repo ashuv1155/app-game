@@ -27,9 +27,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Park
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -77,17 +80,31 @@ fun ProgressScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalFireflyColors.current
-    val totalLevels = LevelCatalog.levels.size
+    val totalLevels = LevelCatalog.TOTAL_LEVELS
     val completedCount = progress.completedLevels.size
     val latestCompletedId = remember(progress.completedLevels) {
         progress.completedLevels.maxOrNull()
     }
     var selectedFilter by remember { mutableStateOf<DifficultyGroup?>(null) }
+    var showAllChapters by remember { mutableStateOf(false) }
     var previewLevel by remember { mutableStateOf<LevelDefinition?>(null) }
 
     val filteredLevels = remember(selectedFilter) {
         if (selectedFilter == null) LevelCatalog.levels
-        else LevelCatalog.levels.filter { it.group == selectedFilter }
+        else LevelCatalog.levelsForChapter(selectedFilter!!)
+    }
+    val specimenRows = remember(filteredLevels) {
+        filteredLevels.chunked(3)
+    }
+
+    val displayedChapters = remember(showAllChapters, progress.completedLevels) {
+        if (showAllChapters) {
+            DifficultyGroup.entries
+        } else {
+            val activeChapterIndex = ((progress.highestUnlockedLevelId(totalLevels) - 1) / 30).coerceIn(0, 19)
+            val start = (activeChapterIndex - 1).coerceIn(0, 16)
+            DifficultyGroup.entries.subList(start, (start + 4).coerceAtMost(20))
+        }
     }
 
     Box(
@@ -105,7 +122,7 @@ fun ProgressScreen(
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Floating Capsule Header ("Keepsakes" + "24 / 60" Gold Pill) matching PDF Page 5
+            // Floating Capsule Header ("Keepsakes", total stars, & X / 600 badge)
             item {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -145,24 +162,54 @@ fun ProgressScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primary,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(end = 6.dp)
                         ) {
-                            Text(
-                                text = "$completedCount / $totalLevels",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = colors.tealAccent.copy(alpha = 0.16f),
+                                modifier = Modifier.border(1.dp, colors.tealAccent.copy(alpha = 0.4f), RoundedCornerShape(50))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Star,
+                                        contentDescription = "Stars earned",
+                                        tint = colors.goldBright,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "${progress.totalStars}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
+                                Text(
+                                    text = "$completedCount/$totalLevels",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Filter pills: All | Meadow | Pond | Canopy | Labyrinth
+            // Filter pills across All + all 20 Chapters
             item {
                 Row(
                     modifier = Modifier
@@ -178,7 +225,7 @@ fun ProgressScreen(
                     )
                     DifficultyGroup.entries.forEach { group ->
                         FilterChipPill(
-                            label = group.title.substringAfter(" "),
+                            label = "${group.chapterNumber}. ${group.title.substringAfter(" ")}",
                             selected = selectedFilter == group,
                             onClick = { selectedFilter = group },
                             testTag = "gallery_filter_${group.name.lowercase()}"
@@ -187,17 +234,38 @@ fun ProgressScreen(
                 }
             }
 
-            // 2x2 Chapter Cards with circular progress rings matching PDF Page 5
+            // Chapter Summary Ring Cards with Expand/Collapse for all 20 chapters
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val chapterPairs = DifficultyGroup.entries.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (showAllChapters) "ALL 20 CHAPTERS" else "RECENT CHAPTERS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = if (showAllChapters) "Show Less" else "View All 20",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.tealAccent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { showAllChapters = !showAllChapters }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    val chapterPairs = displayedChapters.chunked(2)
                     chapterPairs.forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             pair.forEach { group ->
-                                val groupLevels = LevelCatalog.levels.filter { it.group == group }
+                                val groupLevels = LevelCatalog.levelsForChapter(group)
                                 val doneInGroup = groupLevels.count { it.id in progress.completedLevels }
                                 val chapterUnlocked = groupLevels.firstOrNull()
                                     ?.let { progress.isLevelUnlocked(it.id) } ?: true
@@ -214,15 +282,17 @@ fun ProgressScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             }
 
-            // 3-Column Pressed-Specimen Grid matching PDF Page 5
-            val rows = filteredLevels.chunked(3)
-            items(rows.size) { rowIdx ->
-                val rowLevels = rows[rowIdx]
+            // Virtualized 3-Column Pressed-Specimen Grid
+            items(specimenRows.size, key = { idx -> specimenRows[idx].first().id }) { rowIdx ->
+                val rowLevels = specimenRows[rowIdx]
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -231,9 +301,11 @@ fun ProgressScreen(
                         val completed = level.id in progress.completedLevels
                         val unlocked = progress.isLevelUnlocked(level.id)
                         val isNew = level.id == latestCompletedId
+                        val stars = progress.starsForLevel(level.id)
                         SpecimenGridCard(
                             level = level,
                             completed = completed,
+                            stars = stars,
                             unlocked = unlocked,
                             isNew = isNew,
                             onClick = { previewLevel = level },
@@ -251,6 +323,7 @@ fun ProgressScreen(
     previewLevel?.let { level ->
         val completed = level.id in progress.completedLevels
         val playable = progress.isLevelUnlocked(level.id)
+        val stars = progress.starsForLevel(level.id)
         Dialog(onDismissRequest = { previewLevel = null }) {
             Surface(
                 shape = RoundedCornerShape(32.dp),
@@ -277,6 +350,19 @@ fun ProgressScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
+                    if (completed && stars > 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(3) { s ->
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = if (s < stars) colors.goldBright else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
                     Text(
                         text = if (completed) level.keepsake.title else "Level ${level.id}",
                         style = MaterialTheme.typography.headlineSmall,
@@ -297,7 +383,7 @@ fun ProgressScreen(
                     progress.bestMovesByLevel[level.id]?.let { best ->
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Best solve: $best turns",
+                            text = "Best solve: $best turns (Par ${level.parTurns()})",
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.tealAccent
                         )
@@ -419,11 +505,13 @@ private fun ChapterProgressRingCard(
     val colors = LocalFireflyColors.current
     val shape = RoundedCornerShape(24.dp)
     val ratio = (done.toFloat() / total.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-    val chapterIcon = when (group) {
-        DifficultyGroup.MEADOW -> Icons.Rounded.Eco
-        DifficultyGroup.POND -> Icons.Rounded.WaterDrop
-        DifficultyGroup.CANOPY -> Icons.Rounded.Park
-        DifficultyGroup.LABYRINTH -> Icons.Rounded.Explore
+    val chapterIcon = when ((group.chapterNumber - 1) % 6) {
+        0 -> Icons.Rounded.Eco
+        1 -> Icons.Rounded.WaterDrop
+        2 -> Icons.Rounded.Park
+        3 -> Icons.Rounded.Explore
+        4 -> Icons.Rounded.LocalFlorist
+        else -> Icons.Rounded.NightsStay
     }
     val cardBg = if (unlocked) {
         if (colors.isDark) Color(0xFFF8FAFC) else Color.White
@@ -485,7 +573,7 @@ private fun ChapterProgressRingCard(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = group.title,
+                text = "${group.chapterNumber}. ${group.title}",
                 style = MaterialTheme.typography.labelLarge.copy(lineHeight = 16.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
@@ -501,6 +589,7 @@ private fun ChapterProgressRingCard(
 private fun SpecimenGridCard(
     level: LevelDefinition,
     completed: Boolean,
+    stars: Int,
     unlocked: Boolean,
     isNew: Boolean,
     onClick: () -> Unit,
@@ -557,6 +646,22 @@ private fun SpecimenGridCard(
                     tint = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
+            }
+        } else if (stars > 0) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+            ) {
+                repeat(stars) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = colors.goldAccent,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
             }
         }
 

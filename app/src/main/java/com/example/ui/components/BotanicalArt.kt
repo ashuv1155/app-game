@@ -399,11 +399,11 @@ private fun DrawScope.drawPressedFlora(
         4 -> Color(0xFFB37452) // Woodland moth / seedpod umber
         else -> Color(0xFF8167A9) // Starfall violet
     }
-    val centerGlow = if (muted) Color(0xFF64748B) else when (group) {
-        DifficultyGroup.MEADOW -> FireflyGold
-        DifficultyGroup.POND -> FireflyMint
-        DifficultyGroup.CANOPY -> Color(0xFFFDA4AF)
-        DifficultyGroup.LABYRINTH -> Color(0xFFA78BFA)
+    val centerGlow = if (muted) Color(0xFF64748B) else when (group.chapterNumber % 4) {
+        1 -> FireflyGold
+        2 -> FireflyMint
+        3 -> Color(0xFFFDA4AF)
+        else -> Color(0xFFA78BFA)
     }
 
     when (index % 5) {

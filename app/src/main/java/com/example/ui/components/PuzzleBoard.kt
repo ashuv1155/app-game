@@ -55,9 +55,11 @@ import com.example.game.CellType
 import com.example.game.Direction
 import com.example.game.GridPos
 import com.example.game.LevelDefinition
+import com.example.game.MirrorTilt
 import com.example.game.TraceResult
 import com.example.ui.theme.FireflyGold
 import com.example.ui.theme.FireflyGoldBright
+import com.example.ui.theme.FireflyMint
 import com.example.ui.theme.LanternAmber
 import com.example.ui.theme.LocalFireflyColors
 import kotlin.math.PI
@@ -70,6 +72,8 @@ fun PuzzleBoard(
     level: LevelDefinition,
     arrowDirections: Map<GridPos, Direction>,
     cumulativeRotations: Map<GridPos, Float>,
+    mirrorTilts: Map<GridPos, MirrorTilt> = emptyMap(),
+    mirrorAngles: Map<GridPos, Float> = emptyMap(),
     traceResult: TraceResult?,
     activeStepIndex: Int,
     isSimulating: Boolean,
@@ -90,11 +94,12 @@ fun PuzzleBoard(
     val targetPos = currentStep?.pos ?: startPos
     val targetHeading = currentStep?.outgoingDirection?.degrees ?: startDir.degrees
     val isPortalWarpStep = currentStep?.isPortalExit == true
+    val isGateOpenNow = currentStep?.gateOpen == true
 
     val animatedRow by animateFloatAsState(
         targetValue = targetPos.row.toFloat(),
         animationSpec = if (isPortalWarpStep) tween(60) else tween(
-            durationMillis = if (isSimulating) 210 else 150,
+            durationMillis = if (isSimulating) 190 else 150,
             easing = FastOutSlowInEasing
         ),
         label = "firefly_row"
@@ -102,7 +107,7 @@ fun PuzzleBoard(
     val animatedCol by animateFloatAsState(
         targetValue = targetPos.col.toFloat(),
         animationSpec = if (isPortalWarpStep) tween(60) else tween(
-            durationMillis = if (isSimulating) 210 else 150,
+            durationMillis = if (isSimulating) 190 else 150,
             easing = FastOutSlowInEasing
         ),
         label = "firefly_col"
@@ -133,19 +138,23 @@ fun PuzzleBoard(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val boardPadding = 12.dp
-        val spacing = if (level.cols >= 6) 6.dp else 8.dp
+        val maxGridDim = maxOf(level.rows, level.cols)
+        val boardPadding = if (maxGridDim >= 7) 10.dp else 12.dp
+        val spacing = when {
+            maxGridDim >= 8 -> 4.dp
+            maxGridDim >= 6 -> 5.dp
+            else -> 8.dp
+        }
         val availW = (maxWidth - boardPadding * 2).coerceAtLeast(180.dp)
         val availH = (maxHeight - boardPadding * 2).coerceAtLeast(180.dp)
         val rawTileW = (availW - spacing * (level.cols - 1)) / level.cols
         val rawTileH = (availH - spacing * (level.rows - 1)) / level.rows
-        val tileSize: Dp = min(rawTileW.value, rawTileH.value).coerceIn(44f, 80f).dp
+        val tileSize: Dp = min(rawTileW.value, rawTileH.value).coerceIn(34f, 80f).dp
 
         val totalBoardW = tileSize * level.cols + spacing * (level.cols - 1)
         val totalBoardH = tileSize * level.rows + spacing * (level.rows - 1)
         val frameShape = RoundedCornerShape(28.dp)
 
-        // Framed squircle board container matching PDF pages 3 & 7
         Surface(
             shape = frameShape,
             color = colors.boardFrameBg,
@@ -181,13 +190,16 @@ fun PuzzleBoard(
                                     cell = cell,
                                     currentArrowDirection = arrowDirections[pos],
                                     cumulativeAngle = cumulativeRotations[pos] ?: 0f,
+                                    currentMirrorTilt = mirrorTilts[pos],
+                                    mirrorAngle = mirrorAngles[pos] ?: (cell as? CellType.Mirror)?.initialTilt?.degrees ?: 45f,
                                     tileSize = tileSize,
                                     isOnTrail = isOnTrail,
                                     isLanternLit = isLanternLit,
+                                    isGateOpen = isGateOpenNow,
                                     isStoppedHere = isStoppedHere,
                                     isHintedHere = isHintedHere,
                                     portalPulse = portalPulse,
-                                    interactive = cell is CellType.Arrow && !isSimulating && !isLanternLit,
+                                    interactive = (cell is CellType.Arrow || cell is CellType.Mirror) && !isSimulating && !isLanternLit,
                                     onTap = { onRotateTile(pos) }
                                 )
                             }
@@ -217,9 +229,12 @@ private fun GridCellTile(
     cell: CellType,
     currentArrowDirection: Direction?,
     cumulativeAngle: Float,
+    currentMirrorTilt: MirrorTilt?,
+    mirrorAngle: Float,
     tileSize: Dp,
     isOnTrail: Boolean,
     isLanternLit: Boolean,
+    isGateOpen: Boolean,
     isStoppedHere: Boolean,
     isHintedHere: Boolean,
     portalPulse: Float,
@@ -235,9 +250,16 @@ private fun GridCellTile(
         ),
         label = "arrow_rotation_${pos.row}_${pos.col}"
     )
+    val animatedMirrorAngle by animateFloatAsState(
+        targetValue = mirrorAngle,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "mirror_rotation_${pos.row}_${pos.col}"
+    )
 
-    // 20-24dp squircle curvature relative to tile size
-    val cornerRadius = (tileSize.value * 0.28f).coerceIn(14f, 22f).dp
+    val cornerRadius = (tileSize.value * 0.28f).coerceIn(10f, 22f).dp
     val shape = RoundedCornerShape(cornerRadius)
 
     val portalColor = when ((cell as? CellType.Portal)?.pairId) {
@@ -246,20 +268,34 @@ private fun GridCellTile(
         else -> colors.portalA
     }
 
+    val mirrorBg = if (colors.isDark) Color(0xFF1A2847) else Color(0xFFE0F2FE)
+    val bridgeBg = if (colors.isDark) Color(0xFF2B241E) else Color(0xFFF3E7D4)
+    val switchBg = if (colors.isDark) Color(0xFF341E32) else Color(0xFFFCE7F3)
+    val gateBg = if (isGateOpen) {
+        if (colors.isDark) Color(0xFF18362D) else Color(0xFFD1FAE5)
+    } else {
+        if (colors.isDark) Color(0xFF331B24) else Color(0xFFFFE4E6)
+    }
+
     val borderColor = when {
         isStoppedHere -> colors.errorAccent
         isHintedHere -> colors.goldAccent
         isOnTrail && cell is CellType.Arrow -> colors.tealAccent.copy(alpha = 0.72f)
         cell is CellType.Portal -> portalColor.copy(alpha = 0.85f)
         cell is CellType.LockedArrow -> colors.lockedTileBorder
+        cell is CellType.Mirror -> Color(0xFF38BDF8).copy(alpha = 0.75f)
+        cell is CellType.Overpass -> Color(0xFFB4824E).copy(alpha = 0.78f)
+        cell is CellType.Dewdrop -> if (isOnTrail) colors.tealAccent else Color(0xFF38BDF8).copy(alpha = 0.6f)
+        cell is CellType.Switch -> Color(0xFFF472B6).copy(alpha = 0.82f)
+        cell is CellType.Gate -> if (isGateOpen) colors.tealAccent else colors.errorAccent.copy(alpha = 0.85f)
         cell is CellType.Goal -> if (isLanternLit) colors.goldAccent else colors.goalBorder.copy(alpha = 0.45f)
         else -> colors.arrowTileBorder
     }
 
     val borderWidth = when {
         isStoppedHere || isHintedHere -> 2.dp
-        cell is CellType.Portal -> 1.8.dp
-        cell is CellType.LockedArrow -> 2.dp
+        cell is CellType.Portal || cell is CellType.LockedArrow || cell is CellType.Mirror ||
+            cell is CellType.Switch || cell is CellType.Gate -> 1.8.dp
         isOnTrail && cell is CellType.Arrow -> 1.5.dp
         cell is CellType.Goal -> if (isLanternLit) 2.dp else 1.2.dp
         else -> 1.dp
@@ -273,6 +309,11 @@ private fun GridCellTile(
         is CellType.Goal -> if (isLanternLit) colors.goalTileLitBg else colors.goalTileUnlitBg
         is CellType.Blocked -> colors.blockedBg
         is CellType.Empty -> colors.emptyBg
+        is CellType.Dewdrop -> if (isOnTrail) colors.arrowTileTrailBg else colors.arrowTileBg
+        is CellType.Overpass -> bridgeBg
+        is CellType.Mirror -> mirrorBg
+        is CellType.Switch -> switchBg
+        is CellType.Gate -> gateBg
     }
 
     val cellDescription = when (cell) {
@@ -286,6 +327,14 @@ private fun GridCellTile(
         is CellType.Goal -> if (isLanternLit) "Lit garden lantern goal" else "Garden lantern goal"
         is CellType.Blocked -> "Mossy garden boulder obstacle"
         is CellType.Empty -> "Empty garden tile"
+        is CellType.Dewdrop -> if (isOnTrail) "Collected glowing dewdrop" else "Glowing dewdrop checkpoint"
+        is CellType.Overpass -> "Two-way garden overpass bridge"
+        is CellType.Mirror -> {
+            val tilt = currentMirrorTilt ?: cell.initialTilt
+            "Moonstone mirror tilted ${tilt.symbol}. Tap to flip."
+        }
+        is CellType.Switch -> "Blossom switch pad"
+        is CellType.Gate -> if (isGateOpen) "Opened thorn gate" else "Closed thorn gate"
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -352,7 +401,6 @@ private fun GridCellTile(
                     }
                 }
                 is CellType.LockedArrow -> {
-                    // Subtle carved inner bevel + tiny corner stone pins
                     drawRoundRect(
                         color = colors.lockedTileBorder.copy(alpha = 0.25f),
                         topLeft = Offset(w * 0.10f, h * 0.10f),
@@ -360,7 +408,6 @@ private fun GridCellTile(
                         cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
                         style = Stroke(width = w * 0.03f)
                     )
-                    // Little moss & stone accents at top-right / bottom-left like PDF stone tiles
                     drawCircle(
                         color = colors.blockedAccent.copy(alpha = 0.55f),
                         radius = w * 0.055f,
@@ -381,6 +428,28 @@ private fun GridCellTile(
                         pairId = cell.pairId
                     )
                 }
+                is CellType.Dewdrop -> {
+                    drawDewdropOrb(center = center, w = w, h = h, collected = isOnTrail, pulse = portalPulse)
+                }
+                is CellType.Overpass -> {
+                    drawOverpassBridge(center = center, w = w, h = h, isDark = colors.isDark)
+                }
+                is CellType.Mirror -> {
+                    drawMoonstoneMirror(
+                        center = center,
+                        w = w,
+                        h = h,
+                        angle = animatedMirrorAngle,
+                        highlighted = isHintedHere,
+                        isDark = colors.isDark
+                    )
+                }
+                is CellType.Switch -> {
+                    drawBlossomSwitch(center = center, w = w, active = isGateOpen, pulse = portalPulse)
+                }
+                is CellType.Gate -> {
+                    drawThornGate(center = center, w = w, h = h, open = isGateOpen, stopped = isStoppedHere)
+                }
                 is CellType.Start -> {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -391,7 +460,6 @@ private fun GridCellTile(
                         center = center,
                         radius = w * 0.44f
                     )
-                    // Tiny launch chevron indicator
                     rotate(degrees = cell.launchDirection.degrees, pivot = center) {
                         val indicator = Path().apply {
                             moveTo(center.x - w * 0.10f, center.y - h * 0.27f)
@@ -434,6 +502,220 @@ private fun GridCellTile(
                 }
             }
         }
+    }
+}
+
+private fun DrawScope.drawDewdropOrb(
+    center: Offset,
+    w: Float,
+    h: Float,
+    collected: Boolean,
+    pulse: Float
+) {
+    val dropColor = if (collected) FireflyGoldBright else Color(0xFF38BDF8)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(dropColor.copy(alpha = if (collected) 0.65f else 0.38f), Color.Transparent),
+            center = center,
+            radius = w * 0.40f * pulse
+        ),
+        center = center,
+        radius = w * 0.40f * pulse
+    )
+    // Teardrop silhouette
+    val tear = Path().apply {
+        moveTo(center.x, center.y - h * 0.26f)
+        cubicTo(
+            center.x + w * 0.22f, center.y - h * 0.02f,
+            center.x + w * 0.22f, center.y + h * 0.24f,
+            center.x, center.y + h * 0.24f
+        )
+        cubicTo(
+            center.x - w * 0.22f, center.y + h * 0.24f,
+            center.x - w * 0.22f, center.y - h * 0.02f,
+            center.x, center.y - h * 0.26f
+        )
+        close()
+    }
+    drawPath(
+        path = tear,
+        brush = Brush.verticalGradient(
+            colors = if (collected) listOf(Color.White, FireflyGold) else listOf(Color(0xFFE0F2FE), Color(0xFF0EA5E9))
+        )
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.85f),
+        radius = w * 0.045f,
+        center = Offset(center.x - w * 0.055f, center.y + h * 0.05f)
+    )
+}
+
+private fun DrawScope.drawOverpassBridge(
+    center: Offset,
+    w: Float,
+    h: Float,
+    isDark: Boolean
+) {
+    val plankDark = if (isDark) Color(0xFF785233) else Color(0xFF9A6B3E)
+    val plankLight = if (isDark) Color(0xFFB38050) else Color(0xFFC49460)
+    // Vertical underpass road band
+    drawRect(
+        color = plankDark.copy(alpha = 0.65f),
+        topLeft = Offset(center.x - w * 0.16f, h * 0.04f),
+        size = Size(w * 0.32f, h * 0.92f)
+    )
+    // Horizontal top wooden bridge deck + side rails
+    drawRoundRect(
+        color = plankLight,
+        topLeft = Offset(w * 0.04f, center.y - h * 0.18f),
+        size = Size(w * 0.92f, h * 0.36f),
+        cornerRadius = CornerRadius(w * 0.06f, w * 0.06f)
+    )
+    // Plank grain slats
+    for (p in -2..2) {
+        val px = center.x + p * w * 0.16f
+        drawLine(
+            color = plankDark,
+            start = Offset(px, center.y - h * 0.16f),
+            end = Offset(px, center.y + h * 0.16f),
+            strokeWidth = w * 0.03f
+        )
+    }
+    // Bridge rails top/bottom
+    drawLine(
+        color = Color(0xFFFDE68A).copy(alpha = 0.7f),
+        start = Offset(w * 0.08f, center.y - h * 0.18f),
+        end = Offset(w * 0.92f, center.y - h * 0.18f),
+        strokeWidth = w * 0.035f,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        color = Color(0xFFFDE68A).copy(alpha = 0.7f),
+        start = Offset(w * 0.08f, center.y + h * 0.18f),
+        end = Offset(w * 0.92f, center.y + h * 0.18f),
+        strokeWidth = w * 0.035f,
+        cap = StrokeCap.Round
+    )
+}
+
+private fun DrawScope.drawMoonstoneMirror(
+    center: Offset,
+    w: Float,
+    h: Float,
+    angle: Float,
+    highlighted: Boolean,
+    isDark: Boolean
+) {
+    // Subtle corner shimmer
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF7DD3FC).copy(alpha = 0.28f), Color.Transparent),
+            center = center,
+            radius = w * 0.38f
+        ),
+        center = center,
+        radius = w * 0.38f
+    )
+    // Rotate vertical bar: 45 deg renders `/` (top-right to bottom-left), 135 deg renders `\`
+    rotate(degrees = angle, pivot = center) {
+        val barColor = if (highlighted) FireflyGold else if (isDark) Color(0xFFE0F2FE) else Color(0xFF0284C7)
+        drawLine(
+            color = barColor.copy(alpha = 0.35f),
+            start = Offset(center.x, center.y - h * 0.32f),
+            end = Offset(center.x, center.y + h * 0.32f),
+            strokeWidth = w * 0.22f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = barColor,
+            start = Offset(center.x, center.y - h * 0.29f),
+            end = Offset(center.x, center.y + h * 0.29f),
+            strokeWidth = w * 0.11f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color.White,
+            start = Offset(center.x - w * 0.02f, center.y - h * 0.22f),
+            end = Offset(center.x - w * 0.02f, center.y + h * 0.22f),
+            strokeWidth = w * 0.03f,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+private fun DrawScope.drawBlossomSwitch(
+    center: Offset,
+    w: Float,
+    active: Boolean,
+    pulse: Float
+) {
+    val petalColor = if (active) FireflyMint else Color(0xFFF472B6)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(petalColor.copy(alpha = 0.42f), Color.Transparent),
+            center = center,
+            radius = w * 0.42f * pulse
+        ),
+        center = center,
+        radius = w * 0.42f * pulse
+    )
+    for (i in 0 until 5) {
+        rotate(degrees = i * 72f, pivot = center) {
+            drawOval(
+                color = petalColor,
+                topLeft = Offset(center.x - w * 0.08f, center.y - w * 0.25f),
+                size = Size(w * 0.16f, w * 0.20f)
+            )
+        }
+    }
+    drawCircle(
+        color = if (active) Color.White else FireflyGoldBright,
+        radius = w * 0.09f,
+        center = center
+    )
+}
+
+private fun DrawScope.drawThornGate(
+    center: Offset,
+    w: Float,
+    h: Float,
+    open: Boolean,
+    stopped: Boolean
+) {
+    if (open) {
+        // Open arched emerald gate pillars on edges leaving clear pass-through
+        drawRoundRect(
+            color = FireflyMint.copy(alpha = 0.85f),
+            topLeft = Offset(w * 0.12f, h * 0.18f),
+            size = Size(w * 0.14f, h * 0.64f),
+            cornerRadius = CornerRadius(w * 0.05f, w * 0.05f)
+        )
+        drawRoundRect(
+            color = FireflyMint.copy(alpha = 0.85f),
+            topLeft = Offset(w * 0.74f, h * 0.18f),
+            size = Size(w * 0.14f, h * 0.64f),
+            cornerRadius = CornerRadius(w * 0.05f, w * 0.05f)
+        )
+        drawCircle(color = FireflyGoldBright, radius = w * 0.07f, center = center)
+    } else {
+        // Crossed thorny bramble bars locking the cell
+        val vineColor = if (stopped) Color(0xFFFB7185) else Color(0xFFF43F5E)
+        drawLine(
+            color = vineColor,
+            start = Offset(w * 0.20f, h * 0.20f),
+            end = Offset(w * 0.80f, h * 0.80f),
+            strokeWidth = w * 0.11f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = vineColor,
+            start = Offset(w * 0.80f, h * 0.20f),
+            end = Offset(w * 0.20f, h * 0.80f),
+            strokeWidth = w * 0.11f,
+            cap = StrokeCap.Round
+        )
+        drawCircle(color = Color(0xFF471222), radius = w * 0.12f, center = center)
+        drawCircle(color = Color(0xFFFDA4AF), radius = w * 0.05f, center = center)
     }
 }
 
@@ -490,7 +772,6 @@ private fun DrawScope.drawMossyGardenBoulder(
         topLeft = Offset(center.x - w * 0.28f, center.y - h * 0.22f),
         size = Size(w * 0.52f, h * 0.34f)
     )
-    // Lush sage moss tufts on boulder crown
     drawOval(
         color = mossColor,
         topLeft = Offset(center.x - w * 0.24f, center.y - h * 0.24f),
@@ -525,14 +806,12 @@ private fun DrawScope.drawSwirlingPortal(
         center = center,
         radius = w * 0.42f * pulse
     )
-    // Outer vortex ring
     drawOval(
         color = secondaryColor.copy(alpha = 0.85f),
         topLeft = Offset(center.x - w * 0.26f, center.y - w * 0.30f),
         size = Size(w * 0.52f, w * 0.60f),
         style = Stroke(width = w * 0.065f, cap = StrokeCap.Round)
     )
-    // Inner glowing swirl
     drawOval(
         color = primaryColor,
         topLeft = Offset(center.x - w * 0.17f, center.y - w * 0.20f),
@@ -574,21 +853,18 @@ private fun DrawScope.drawBoardGoalLantern(
         center = center,
         radius = auraRadius
     )
-    // Top ring
     drawCircle(
         color = Color(0xFF785A32),
         radius = w * 0.065f,
         center = Offset(center.x, center.y - h * 0.31f),
         style = Stroke(width = w * 0.032f)
     )
-    // Brass cap
     drawRoundRect(
         color = Color(0xFF6B4E2B),
         topLeft = Offset(center.x - w * 0.18f, center.y - h * 0.24f),
         size = Size(w * 0.36f, h * 0.07f),
         cornerRadius = CornerRadius(w * 0.04f, w * 0.04f)
     )
-    // Glass body
     val bodyTopLeft = Offset(center.x - w * 0.16f, center.y - h * 0.17f)
     val bodySize = Size(w * 0.32f, h * 0.36f)
     val bodyCorner = CornerRadius(w * 0.08f, w * 0.08f)
@@ -613,7 +889,6 @@ private fun DrawScope.drawBoardGoalLantern(
         cornerRadius = bodyCorner,
         style = Stroke(width = w * 0.035f)
     )
-    // Base
     drawRoundRect(
         color = Color(0xFF6B4E2B),
         topLeft = Offset(center.x - w * 0.20f, center.y + h * 0.19f),
@@ -704,7 +979,6 @@ private fun TrailAndFireflyOverlay(
                 end = if (startPt == endPt) Offset(endPt.x + 1f, endPt.y + 1f) else endPt
             )
 
-            // Outer glowing beam + crisp luminous core beam matching PDF p.3 & p.7
             drawPath(
                 path = trailPath,
                 brush = bloomBrush,

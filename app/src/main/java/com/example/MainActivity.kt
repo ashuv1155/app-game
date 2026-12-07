@@ -171,6 +171,9 @@ fun FireflyFlowApp(viewModel: FireflyViewModel = viewModel()) {
                                 navController.navigate(Routes.play(levelId))
                             }
                         },
+                        onPlayDaily = {
+                            navController.navigate(Routes.play(LevelCatalog.DAILY_LEVEL_ID))
+                        },
                         onOpenTutorial = {
                             navController.navigate(Routes.TUTORIAL)
                         },
@@ -236,10 +239,10 @@ fun FireflyFlowApp(viewModel: FireflyViewModel = viewModel()) {
                 ) { entry ->
                     val requestedId = entry.arguments?.getInt("levelId") ?: 1
                     LaunchedEffect(requestedId) {
-                        val safeId = if (progress.isLevelUnlocked(requestedId)) {
-                            requestedId
-                        } else {
-                            progress.highestUnlockedLevelId(LevelCatalog.levels.size)
+                        val safeId = when {
+                            requestedId == LevelCatalog.DAILY_LEVEL_ID -> LevelCatalog.DAILY_LEVEL_ID
+                            progress.isLevelUnlocked(requestedId) -> requestedId
+                            else -> progress.highestUnlockedLevelId(LevelCatalog.TOTAL_LEVELS)
                         }
                         viewModel.loadLevel(safeId)
                     }

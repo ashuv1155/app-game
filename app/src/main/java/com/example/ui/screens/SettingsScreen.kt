@@ -193,7 +193,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Arrows, locked stones, and portals",
+                                    text = "Arrows, mirrors, bridges, switches, and portals",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -253,7 +253,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "All 60 puzzles, chimes, and artwork live on your device. No internet, accounts, timers, or ads.",
+                                text = "All 600 campaign levels, daily puzzles, chimes, and artwork live on your device. No internet, accounts, timers, or ads.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
