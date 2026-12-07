@@ -129,13 +129,13 @@ object LevelCatalog {
                 ".   .   .   G"
             ),
             initialRows = listOf(
-                "S>  >   ^   <",
+                "S>  >   >   >",
                 ".   #   .   v",
                 ".   #   .   v",
                 ".   .   .   G"
             ),
             keepsake = KeepsakeMeta("Moonflower Bud", 1, "A tender white blossom opens at dusk."),
-            tip = "Tap a glowing arrow tile to rotate it 90° clockwise, then tap Test Path."
+            tip = "Tap the glowing top-right arrow once to point it Down, then tap Test Path."
         ),
         buildLevel(
             id = 2,
@@ -148,13 +148,13 @@ object LevelCatalog {
                 ".   .   .   ."
             ),
             initialRows = listOf(
-                "v   >   <   <",
-                "^   #   #   v",
+                ">   >   >   >",
+                "^   #   #   >",
                 "S^  .   .   G",
                 ".   .   .   ."
             ),
             keepsake = KeepsakeMeta("Dewdrop Fern", 2, "Silver droplets cling to curled fronds."),
-            tip = "Watch the firefly's starting chevron to see which way it launches."
+            tip = "Turn the two right-edge arrows downward so the firefly reaches the lantern."
         ),
         buildLevel(
             id = 3,
@@ -168,8 +168,8 @@ object LevelCatalog {
             ),
             initialRows = listOf(
                 ".   #   .   .",
-                "S>  <   #   .",
-                ".   ^   v   <",
+                "S>  >   #   .",
+                ".   >   ^   >",
                 ".   #   .   G"
             ),
             keepsake = KeepsakeMeta("Mossy Pebble", 3, "Smooth garden stone warmed by lantern light.")
@@ -185,9 +185,9 @@ object LevelCatalog {
                 ".   S^  #   ."
             ),
             initialRows = listOf(
-                "G   ^   <   v",
-                "#   #   .   >",
-                ".   v   >   <",
+                "G   <   <   v",
+                "#   #   .   ^",
+                ".   ^   >   <",
                 ".   S^  #   ."
             ),
             keepsake = KeepsakeMeta("Four-Leaf Clover", 4, "Tucked quietly beside the stone path.")
@@ -203,9 +203,9 @@ object LevelCatalog {
                 ".   #   G   ."
             ),
             initialRows = listOf(
-                "v   >   <   .",
-                ">   #   ^   .",
-                "^   S<  >   #",
+                "^   >   >   .",
+                "^   #   v   .",
+                "^   S<  v   #",
                 ".   #   G   ."
             ),
             keepsake = KeepsakeMeta("Evening Violet", 5, "Deep indigo petals catching starlight.")
@@ -221,9 +221,9 @@ object LevelCatalog {
                 ".   G   <   ."
             ),
             initialRows = listOf(
-                "S>  >   v   .",
-                ".   v   <   #",
-                "#   >   ^   .",
+                "S>  >   <   .",
+                ".   >   >   #",
+                "#   ^   v   .",
                 ".   G   ^   ."
             ),
             keepsake = KeepsakeMeta("Luna Moth", 6, "Pale seafoam wings resting near the glow.")
@@ -240,10 +240,10 @@ object LevelCatalog {
                 "S^  .   .   .   ."
             ),
             initialRows = listOf(
-                "v   >   ^   >   <",
-                ">   #   #   .   v",
-                "^   .   G   v   ^",
-                "<   #   #   >   v",
+                ">   >   >   >   >",
+                "^   #   #   .   v",
+                "^   .   G   <   v",
+                ">   #   #   ^   ^",
                 "S^  .   .   .   ."
             ),
             keepsake = KeepsakeMeta("Spiral Sprout", 7, "A young fiddlehead unfurling at midnight.")
@@ -260,11 +260,11 @@ object LevelCatalog {
                 ".   .   G   <   <"
             ),
             initialRows = listOf(
-                ".   #   <   .   .",
-                "S>  v   >   #   .",
-                ".   #   ^   v   <",
-                ".   >   #   .   ^",
-                ".   .   G   ^   v"
+                ".   #   v   .   .",
+                "S>  >   >   #   .",
+                ".   #   >   >   >",
+                ".   ^   #   .   v",
+                ".   .   G   <   ^"
             ),
             keepsake = KeepsakeMeta("Wooden Trellis", 8, "Climbing ivy wraps the twilight archway.")
         ),
@@ -280,10 +280,10 @@ object LevelCatalog {
                 "S^  .   .   .   ."
             ),
             initialRows = listOf(
-                "G   ^   v   <   .",
-                "#   #   .   >   .",
-                "v   >   <   v   #",
-                ">   #   ^   <   .",
+                "G   <   <   v   .",
+                "#   #   .   ^   .",
+                ">   >   >   ^   #",
+                ">   #   >   <   .",
                 "S^  .   .   .   ."
             ),
             keepsake = KeepsakeMeta("Starry Jasmine", 9, "Fragrant blossoms guide nocturnal travelers.")
@@ -300,11 +300,11 @@ object LevelCatalog {
                 ".   .   #   ^   ."
             ),
             initialRows = listOf(
-                "S>  >   ^   .   .",
-                ".   v   <   >   #",
-                "#   >   #   <   .",
-                ".   v   G   ^   .",
-                ".   .   #   <   ."
+                "S>  >   <   .   .",
+                ".   >   >   >   #",
+                "#   ^   #   v   .",
+                ".   >   G   ^   .",
+                ".   .   #   ^   ."
             ),
             keepsake = KeepsakeMeta("Meadow Wreath", 10, "Woven grasses crowned with golden fireflies.")
         ),
@@ -320,11 +320,11 @@ object LevelCatalog {
                 ".   #   ^   .   ."
             ),
             initialRows = listOf(
-                "S>  v   <   ^   .",
-                ".   #   v   <   #",
-                "#   >   #   ^   .",
-                ".   G   ^   v   .",
-                ".   #   <   .   ."
+                "S>  >   >   <   .",
+                ".   #   >   v   #",
+                "#   ^   #   <   .",
+                ".   G   ^   <   .",
+                ".   #   ^   .   ."
             ),
             keepsake = KeepsakeMeta("Mist Dewdrop", 11, "Cool silver pearls resting on velvet sage.")
         ),
@@ -340,10 +340,10 @@ object LevelCatalog {
                 ".   S^  .   .   ."
             ),
             initialRows = listOf(
-                ".   v   <   <   .",
-                "v   >   #   ^   .",
-                ">   #   G   v   .",
-                "<   ^   #   >   .",
+                ".   >   >   >   .",
+                ">   <   #   v   .",
+                "^   #   G   <   .",
+                ">   <   #   ^   .",
                 ".   S^  .   .   ."
             ),
             keepsake = KeepsakeMeta("Waltz Petal", 12, "Soft petals spinning in an evening breeze.")
@@ -360,11 +360,11 @@ object LevelCatalog {
                 ".   ^   <   <   S<"
             ),
             initialRows = listOf(
-                "G   ^   v   .   .",
-                "#   #   >   #   .",
-                ".   v   <   #   .",
-                ".   ^   >   .   .",
-                ".   >   ^   v   S<"
+                "G   <   v   .   .",
+                "#   #   ^   #   .",
+                ".   >   ^   #   .",
+                ".   >   ^   .   .",
+                ".   <   <   ^   S<"
             ),
             keepsake = KeepsakeMeta("Bramble Berry", 13, "Wild blackberry blossoms glowing softly.")
         ),
@@ -380,10 +380,10 @@ object LevelCatalog {
                 ".   #   .   .   ."
             ),
             initialRows = listOf(
-                ".   .   #   v   <",
-                "S>  v   <   >   ^",
-                ".   #   v   <   <",
-                ".   G   ^   v   ^",
+                ".   .   #   >   >",
+                "S>  >   >   ^   v",
+                ".   #   >   <   v",
+                ".   G   <   <   ^",
                 ".   #   .   .   ."
             ),
             keepsake = KeepsakeMeta("Golden Reed", 14, "Slender stalks swaying beside the stream.")
@@ -400,10 +400,10 @@ object LevelCatalog {
                 "S^  .   #   .   ."
             ),
             initialRows = listOf(
-                "v   <   ^   <   <",
-                ">   #   .   #   ^",
-                "<   G   #   <   ^",
-                ">   >   ^   v   #",
+                ">   >   >   >   >",
+                "^   #   .   #   v",
+                "^   G   #   v   ^",
+                "^   >   <   ^   #",
                 "S^  .   #   .   ."
             ),
             keepsake = KeepsakeMeta("Meadow Garland", 15, "Fifteen meadow lanterns twinkling together.")

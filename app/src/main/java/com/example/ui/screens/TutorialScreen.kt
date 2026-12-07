@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -61,7 +60,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.game.Direction
 import com.example.ui.components.AmbientFirefliesOverlay
-import com.example.ui.theme.FireflyGoldBright
 import com.example.ui.theme.LocalFireflyColors
 
 @Composable
@@ -156,14 +154,14 @@ fun TutorialScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "1. Tap Arrows & Mirrors",
+                                    text = "1. Tap Arrows to Rotate",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Each tap rotates an arrow tile 90° clockwise, or flips a moonstone mirror. Try tapping the practice tile below.",
+                                text = "Each tap rotates an arrow tile 90° clockwise. Try tapping the practice tile below.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -248,7 +246,7 @@ fun TutorialScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "2. Garden Tiles & Mechanics",
+                                    text = "2. Garden Tiles & Portals",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -298,100 +296,8 @@ fun TutorialScreen(
                             )
 
                             LegendRow(
-                                label = "Glowing Dewdrops",
-                                description = "Mandatory twilight keys! Collect every blue dewdrop before reaching the lantern.",
-                                swatch = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(colors.arrowTileBg)
-                                            .border(1.8.dp, Color(0xFF38BDF8), RoundedCornerShape(14.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Canvas(modifier = Modifier.size(18.dp)) {
-                                            drawCircle(color = Color(0xFF38BDF8), radius = size.minDimension * 0.30f)
-                                        }
-                                    }
-                                }
-                            )
-
-                            LegendRow(
-                                label = "Overpass Bridges",
-                                description = "Wooden bridges allow the firefly to cross both horizontally and vertically without looping.",
-                                swatch = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(if (colors.isDark) Color(0xFF2B241E) else Color(0xFFF3E7D4))
-                                            .border(1.8.dp, Color(0xFFB4824E), RoundedCornerShape(14.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Canvas(modifier = Modifier.size(26.dp)) {
-                                            drawRect(
-                                                color = Color(0xFF785233),
-                                                topLeft = Offset(size.width * 0.34f, 0f),
-                                                size = Size(size.width * 0.32f, size.height)
-                                            )
-                                            drawRect(
-                                                color = Color(0xFFC49460),
-                                                topLeft = Offset(0f, size.height * 0.32f),
-                                                size = Size(size.width, size.height * 0.36f)
-                                            )
-                                        }
-                                    }
-                                }
-                            )
-
-                            LegendRow(
-                                label = "Moonstone Mirrors (/ or \\)",
-                                description = "Tap mirrors to flip their tilt and deflect the firefly 90° around corners.",
-                                swatch = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(if (colors.isDark) Color(0xFF1A2847) else Color(0xFFE0F2FE))
-                                            .border(1.8.dp, Color(0xFF38BDF8), RoundedCornerShape(14.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Canvas(modifier = Modifier.size(20.dp)) {
-                                            drawLine(
-                                                color = Color(0xFF38BDF8),
-                                                start = Offset(size.width * 0.2f, size.height * 0.8f),
-                                                end = Offset(size.width * 0.8f, size.height * 0.2f),
-                                                strokeWidth = 5f,
-                                                cap = StrokeCap.Round
-                                            )
-                                        }
-                                    }
-                                }
-                            )
-
-                            LegendRow(
-                                label = "Blossom Switch & Thorn Gate",
-                                description = "Fly over the pink blossom pad to unlock sealed red thorn gates along the path.",
-                                swatch = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(if (colors.isDark) Color(0xFF341E32) else Color(0xFFFCE7F3))
-                                            .border(1.8.dp, Color(0xFFF472B6), RoundedCornerShape(14.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Canvas(modifier = Modifier.size(18.dp)) {
-                                            drawCircle(color = Color(0xFFF472B6), radius = size.minDimension * 0.34f)
-                                            drawCircle(color = FireflyGoldBright, radius = size.minDimension * 0.14f)
-                                        }
-                                    }
-                                }
-                            )
-
-                            LegendRow(
-                                label = "Swirling Portals",
-                                description = "Teal or violet portals teleport the firefly to their twin while keeping its direction.",
+                                label = "Dewdrop Portals",
+                                description = "Swirling teal or violet portals teleport the firefly while keeping its direction.",
                                 swatch = {
                                     Box(
                                         modifier = Modifier
@@ -446,7 +352,7 @@ fun TutorialScreen(
                                 )
                             }
                             Text(
-                                text = "Tap Test Path anytime to watch the firefly glide. Progress across 600 levels in 20 chapters plus offline Daily Night-Garden puzzles — earn up to 3 stars per level with unlimited Undo, Restart, and Hints.",
+                                text = "Tap Test Path anytime to watch the firefly glide. Progress through 600 levels across 20 chapters—growing from 4×4 up to sprawling 8×8 gardens—with unlimited Undo, Restart, and Hints.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

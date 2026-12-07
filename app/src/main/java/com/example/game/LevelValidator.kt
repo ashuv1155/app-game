@@ -33,8 +33,8 @@ object LevelValidator {
         val goals = level.cells.values.count { it is CellType.Goal }
         if (goals != 1) issue("Expected 1 Goal cell, found $goals")
 
-        val rotatableCount = level.cells.values.count { it is CellType.Arrow || it is CellType.Mirror }
-        if (rotatableCount < 1) issue("Expected at least 1 rotatable Arrow or Mirror cell")
+        val arrowCount = level.cells.values.count { it is CellType.Arrow }
+        if (arrowCount < 1) issue("Expected at least 1 rotatable Arrow cell")
 
         val portalsByPair = level.cells.values.filterIsInstance<CellType.Portal>().groupBy { it.pairId }
         portalsByPair.forEach { (pairId, list) ->
@@ -43,26 +43,12 @@ object LevelValidator {
             }
         }
 
-        val gateCount = level.cells.values.count { it is CellType.Gate }
-        val switchCount = level.cells.values.count { it is CellType.Switch }
-        if (gateCount > 0 && switchCount == 0) {
-            issue("Level has Thorn Gate without a Blossom Switch")
-        }
-
-        val solvedResult = PathSimulator.simulate(
-            level,
-            level.solutionArrowDirections(),
-            level.solutionMirrorTilts()
-        )
+        val solvedResult = PathSimulator.simulate(level, level.solutionArrowDirections())
         if (solvedResult.outcome !is PathOutcome.Success) {
             issue("Solution path does not reach Goal: ${solvedResult.outcome}")
         }
 
-        val initialResult = PathSimulator.simulate(
-            level,
-            level.initialArrowDirections(),
-            level.initialMirrorTilts()
-        )
+        val initialResult = PathSimulator.simulate(level, level.initialArrowDirections())
         if (initialResult.outcome is PathOutcome.Success) {
             issue("Level is already solved in its initial state")
         }

@@ -8,10 +8,8 @@ import com.example.data.ProgressRepository
 import com.example.feedback.GardenAudioAndHaptics
 import com.example.game.Direction
 import com.example.game.GridPos
-import com.example.game.HintAction
 import com.example.game.LevelCatalog
 import com.example.game.LevelDefinition
-import com.example.game.MirrorTilt
 import com.example.game.PathOutcome
 import com.example.game.PathSimulator
 import com.example.game.TraceResult
@@ -26,20 +24,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class BoardSnapshot(
-    val arrowDirections: Map<GridPos, Direction>,
-    val mirrorTilts: Map<GridPos, MirrorTilt>
-)
-
 data class GameUiState(
     val level: LevelDefinition = LevelCatalog.levels.first(),
     val arrowDirections: Map<GridPos, Direction> = LevelCatalog.levels.first().initialArrowDirections(),
-    val mirrorTilts: Map<GridPos, MirrorTilt> = LevelCatalog.levels.first().initialMirrorTilts(),
     val cumulativeRotations: Map<GridPos, Float> = LevelCatalog.levels.first().initialArrowDirections()
         .mapValues { (_, dir) -> dir.degrees },
-    val mirrorAngles: Map<GridPos, Float> = LevelCatalog.levels.first().initialMirrorTilts()
-        .mapValues { (_, tilt) -> tilt.degrees },
-    val undoStack: List<BoardSnapshot> = emptyList(),
+    val undoStack: List<Map<GridPos, Direction>> = emptyList(),
     val movesCount: Int = 0,
     val isSimulating: Boolean = false,
     val traceResult: TraceResult? = null,
@@ -93,13 +83,10 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
             LevelCatalog.byId(levelId)
         }
         val initialArrows = level.initialArrowDirections()
-        val initialMirrors = level.initialMirrorTilts()
         _gameState.value = GameUiState(
             level = level,
             arrowDirections = initialArrows,
-            mirrorTilts = initialMirrors,
             cumulativeRotations = initialArrows.mapValues { (_, dir) -> dir.degrees },
-            mirrorAngles = initialMirrors.mapValues { (_, tilt) -> tilt.degrees },
             undoStack = emptyList(),
             movesCount = 0,
             isSimulating = false,
@@ -119,58 +106,31 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
     fun rotateTile(pos: GridPos) {
         val current = _gameState.value
         if (current.isSimulating || current.showWinSheet) return
+        val currentDir = current.arrowDirections[pos] ?: return
 
-        val currentDir = current.arrowDirections[pos]
-        if (currentDir != null) {
-            val nextDir = currentDir.rotateClockwise()
-            val updatedArrows = current.arrowDirections.toMutableMap().apply { this[pos] = nextDir }
-            val prevRotation = current.cumulativeRotations[pos] ?: currentDir.degrees
-            val updatedRotations = current.cumulativeRotations.toMutableMap().apply {
-                this[pos] = prevRotation + 90f
-            }
-            feedback.onTileRotated()
-            _gameState.update { state ->
-                state.copy(
-                    arrowDirections = updatedArrows,
-                    cumulativeRotations = updatedRotations,
-                    undoStack = state.undoStack + BoardSnapshot(state.arrowDirections, state.mirrorTilts),
-                    movesCount = state.movesCount + 1,
-                    traceResult = null,
-                    activeStepIndex = -1,
-                    isLanternLit = false,
-                    feedbackMessage = null,
-                    isErrorFeedback = false,
-                    stoppedPos = null,
-                    hintedPos = null
-                )
-            }
-            return
+        val nextDir = currentDir.rotateClockwise()
+        val updatedArrows = current.arrowDirections.toMutableMap().apply { this[pos] = nextDir }
+        val prevRotation = current.cumulativeRotations[pos] ?: currentDir.degrees
+        val updatedRotations = current.cumulativeRotations.toMutableMap().apply {
+            this[pos] = prevRotation + 90f
         }
 
-        val currentTilt = current.mirrorTilts[pos]
-        if (currentTilt != null) {
-            val nextTilt = currentTilt.toggle()
-            val updatedMirrors = current.mirrorTilts.toMutableMap().apply { this[pos] = nextTilt }
-            val prevAngle = current.mirrorAngles[pos] ?: currentTilt.degrees
-            val updatedMirrorAngles = current.mirrorAngles.toMutableMap().apply {
-                this[pos] = prevAngle + 90f
-            }
-            feedback.onTileRotated()
-            _gameState.update { state ->
-                state.copy(
-                    mirrorTilts = updatedMirrors,
-                    mirrorAngles = updatedMirrorAngles,
-                    undoStack = state.undoStack + BoardSnapshot(state.arrowDirections, state.mirrorTilts),
-                    movesCount = state.movesCount + 1,
-                    traceResult = null,
-                    activeStepIndex = -1,
-                    isLanternLit = false,
-                    feedbackMessage = null,
-                    isErrorFeedback = false,
-                    stoppedPos = null,
-                    hintedPos = null
-                )
-            }
+        feedback.onTileRotated()
+
+        _gameState.update { state ->
+            state.copy(
+                arrowDirections = updatedArrows,
+                cumulativeRotations = updatedRotations,
+                undoStack = state.undoStack + state.arrowDirections,
+                movesCount = state.movesCount + 1,
+                traceResult = null,
+                activeStepIndex = -1,
+                isLanternLit = false,
+                feedbackMessage = null,
+                isErrorFeedback = false,
+                stoppedPos = null,
+                hintedPos = null
+            )
         }
     }
 
@@ -181,10 +141,10 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
         }
         val stack = current.undoStack
         if (stack.isEmpty()) return
-        val previous = stack.last()
+        val previousArrows = stack.last()
 
         val updatedRotations = current.cumulativeRotations.toMutableMap()
-        previous.arrowDirections.forEach { (pos, targetDir) ->
+        previousArrows.forEach { (pos, targetDir) ->
             val currentAngle = updatedRotations[pos] ?: targetDir.degrees
             val currentMod = ((currentAngle % 360f) + 360f) % 360f
             val delta = targetDir.degrees - currentMod
@@ -196,22 +156,12 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
             updatedRotations[pos] = currentAngle + shortestDelta
         }
 
-        val updatedMirrorAngles = current.mirrorAngles.toMutableMap()
-        previous.mirrorTilts.forEach { (pos, targetTilt) ->
-            if (current.mirrorTilts[pos] != targetTilt) {
-                val cur = updatedMirrorAngles[pos] ?: targetTilt.degrees
-                updatedMirrorAngles[pos] = cur - 90f
-            }
-        }
-
         feedback.onTileRotated()
 
         _gameState.update { state ->
             state.copy(
-                arrowDirections = previous.arrowDirections,
-                mirrorTilts = previous.mirrorTilts,
+                arrowDirections = previousArrows,
                 cumulativeRotations = updatedRotations,
-                mirrorAngles = updatedMirrorAngles,
                 undoStack = stack.dropLast(1),
                 movesCount = (state.movesCount - 1).coerceAtLeast(0),
                 traceResult = null,
@@ -230,8 +180,6 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
         simulationJob?.cancel()
         val current = _gameState.value
         val initialArrows = current.level.initialArrowDirections()
-        val initialMirrors = current.level.initialMirrorTilts()
-        val changed = current.arrowDirections != initialArrows || current.mirrorTilts != initialMirrors
 
         val updatedRotations = current.cumulativeRotations.toMutableMap()
         initialArrows.forEach { (pos, targetDir) ->
@@ -246,22 +194,11 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
             updatedRotations[pos] = currentAngle + shortestDelta
         }
 
-        val updatedMirrorAngles = current.mirrorAngles.toMutableMap()
-        initialMirrors.forEach { (pos, targetTilt) ->
-            if (current.mirrorTilts[pos] != targetTilt) {
-                updatedMirrorAngles[pos] = (updatedMirrorAngles[pos] ?: targetTilt.degrees) + 90f
-            }
-        }
-
         _gameState.update { state ->
             state.copy(
                 arrowDirections = initialArrows,
-                mirrorTilts = initialMirrors,
                 cumulativeRotations = updatedRotations,
-                mirrorAngles = updatedMirrorAngles,
-                undoStack = if (changed) {
-                    state.undoStack + BoardSnapshot(state.arrowDirections, state.mirrorTilts)
-                } else state.undoStack,
+                undoStack = if (state.arrowDirections != initialArrows) state.undoStack + state.arrowDirections else state.undoStack,
                 movesCount = 0,
                 isSimulating = false,
                 traceResult = null,
@@ -280,12 +217,8 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
         val current = _gameState.value
         if (current.isSimulating || current.showWinSheet) return
 
-        val action = PathSimulator.findNextHintAction(
-            level = current.level,
-            currentArrows = current.arrowDirections,
-            currentMirrors = current.mirrorTilts
-        )
-        if (action == null) {
+        val hint = PathSimulator.findNextHintTile(current.level, current.arrowDirections)
+        if (hint == null) {
             _gameState.update { state ->
                 state.copy(
                     hintedPos = null,
@@ -297,58 +230,32 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
             return
         }
 
+        val (pos, targetDir) = hint
+        val updatedArrows = current.arrowDirections.toMutableMap().apply { this[pos] = targetDir }
+        val prevAngle = current.cumulativeRotations[pos] ?: (current.arrowDirections[pos]?.degrees ?: 0f)
+        val currentMod = ((prevAngle % 360f) + 360f) % 360f
+        var cwDelta = (targetDir.degrees - currentMod + 360f) % 360f
+        if (cwDelta == 0f) cwDelta = 360f
+
+        val updatedRotations = current.cumulativeRotations.toMutableMap().apply {
+            this[pos] = prevAngle + cwDelta
+        }
+
         feedback.onHintUsed()
 
-        when (action) {
-            is HintAction.RotateArrow -> {
-                val (pos, targetDir) = action
-                val updatedArrows = current.arrowDirections.toMutableMap().apply { this[pos] = targetDir }
-                val prevAngle = current.cumulativeRotations[pos] ?: (current.arrowDirections[pos]?.degrees ?: 0f)
-                val currentMod = ((prevAngle % 360f) + 360f) % 360f
-                var cwDelta = (targetDir.degrees - currentMod + 360f) % 360f
-                if (cwDelta == 0f) cwDelta = 360f
-                val updatedRotations = current.cumulativeRotations.toMutableMap().apply {
-                    this[pos] = prevAngle + cwDelta
-                }
-
-                _gameState.update { state ->
-                    state.copy(
-                        arrowDirections = updatedArrows,
-                        cumulativeRotations = updatedRotations,
-                        undoStack = state.undoStack + BoardSnapshot(state.arrowDirections, state.mirrorTilts),
-                        movesCount = state.movesCount + 1,
-                        traceResult = null,
-                        activeStepIndex = -1,
-                        hintedPos = pos,
-                        feedbackMessage = "Hint: Turned the highlighted arrow to point ${targetDir.label}.",
-                        isErrorFeedback = false,
-                        stoppedPos = null
-                    )
-                }
-            }
-            is HintAction.FlipMirror -> {
-                val (pos, targetTilt) = action
-                val updatedMirrors = current.mirrorTilts.toMutableMap().apply { this[pos] = targetTilt }
-                val prevAngle = current.mirrorAngles[pos] ?: (current.mirrorTilts[pos]?.degrees ?: 45f)
-                val updatedMirrorAngles = current.mirrorAngles.toMutableMap().apply {
-                    this[pos] = prevAngle + 90f
-                }
-
-                _gameState.update { state ->
-                    state.copy(
-                        mirrorTilts = updatedMirrors,
-                        mirrorAngles = updatedMirrorAngles,
-                        undoStack = state.undoStack + BoardSnapshot(state.arrowDirections, state.mirrorTilts),
-                        movesCount = state.movesCount + 1,
-                        traceResult = null,
-                        activeStepIndex = -1,
-                        hintedPos = pos,
-                        feedbackMessage = "Hint: Flipped the highlighted mirror to ${targetTilt.symbol}.",
-                        isErrorFeedback = false,
-                        stoppedPos = null
-                    )
-                }
-            }
+        _gameState.update { state ->
+            state.copy(
+                arrowDirections = updatedArrows,
+                cumulativeRotations = updatedRotations,
+                undoStack = state.undoStack + state.arrowDirections,
+                movesCount = state.movesCount + 1,
+                traceResult = null,
+                activeStepIndex = -1,
+                hintedPos = pos,
+                feedbackMessage = "Hint: Turned the highlighted arrow to point ${targetDir.label}.",
+                isErrorFeedback = false,
+                stoppedPos = null
+            )
         }
     }
 
@@ -359,7 +266,7 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
             return
         }
 
-        val result = PathSimulator.simulate(current.level, current.arrowDirections, current.mirrorTilts)
+        val result = PathSimulator.simulate(current.level, current.arrowDirections)
         if (result.steps.isEmpty()) return
 
         simulationJob?.cancel()
@@ -378,7 +285,7 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
 
-            val stepDelay = if (result.steps.size > 22) 155L else 210L
+            val stepDelay = if (result.steps.size > 20) 150L else 210L
             for (i in result.steps.indices) {
                 _gameState.update { it.copy(activeStepIndex = i) }
                 feedback.onFireflyStep(i)
@@ -423,8 +330,6 @@ class FireflyViewModel(application: Application) : AndroidViewModel(application)
                         is PathOutcome.HitBlocked -> outcome.blockedPos
                         is PathOutcome.HitEmpty -> outcome.emptyPos
                         is PathOutcome.LoopDetected -> outcome.repeatPos
-                        is PathOutcome.MissedDewdrops -> outcome.goalPos
-                        is PathOutcome.HitClosedGate -> outcome.gatePos
                         is PathOutcome.Success -> null
                     }
                     _gameState.update { state ->

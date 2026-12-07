@@ -10,14 +10,11 @@ data class ChapterRecipe(
     val cols: Int,
     val minPathLen: Int,
     val maxPathLen: Int,
-    val dewdrops: Int = 0,
-    val bridges: Int = 0,
     val portals: Int = 0,
-    val mirrors: Int = 0,
-    val useSwitchGate: Boolean = false,
     val lockedArrows: Int = 0,
     val blockedCount: Int = 3,
-    val decoyDensity: Float = 0.28f
+    val decoyDensity: Float = 0.28f,
+    val preAlignedRatio: Float = 0f
 )
 
 object ProceduralLevelGenerator {
@@ -29,15 +26,15 @@ object ProceduralLevelGenerator {
     )
 
     private val levelAdjectives = listOf(
-        "Velvet", "Silver", "Moonlit", "Amber", "Dewdrop", "Willow", "Starlit", "Crystal",
-        "Emerald", "Briar", "Twilight", "Lantern", "Whispering", "Misty", "Obsidian", "Aurora",
+        "Velvet", "Silver", "Moonlit", "Amber", "Dewdrop", "Willow", "Starlit", "Whispering",
+        "Emerald", "Briar", "Twilight", "Lantern", "Quiet", "Misty", "Obsidian", "Aurora",
         "Clover", "Saffron", "Indigo", "Celestial", "Fern", "Glimmer", "Mossy", "Dusk"
     )
 
     private val levelNouns = listOf(
         "Bend", "Crossing", "Glade", "Path", "Sanctuary", "Hollow", "Terrace", "Archway",
-        "Drift", "Spiral", "Bridge", "Garden", "Beacon", "Trail", "Canopy", "Reed",
-        "Gate", "Reflector", "Spire", "Winding", "Courtyard", "Thicket", "Vortex", "Chamber"
+        "Drift", "Spiral", "Trail", "Garden", "Beacon", "Stream", "Canopy", "Reed",
+        "Clearing", "Creek", "Spire", "Winding", "Courtyard", "Thicket", "Meadow", "Chamber"
     )
 
     private val keepsakeAdjectives = listOf(
@@ -56,94 +53,93 @@ object ProceduralLevelGenerator {
         val late = indexInChapter >= 15
         return when (group) {
             DifficultyGroup.MEADOW -> ChapterRecipe(
-                group = group, rows = 5, cols = 5, minPathLen = 9, maxPathLen = 13,
-                lockedArrows = if (indexInChapter >= 22) 1 else 0,
-                blockedCount = 3, decoyDensity = 0.18f
+                group = group,
+                rows = if (id <= 22) 4 else 5,
+                cols = if (id <= 22) 4 else 5,
+                minPathLen = if (id <= 22) 5 else 6,
+                maxPathLen = if (id <= 22) 7 else 9,
+                lockedArrows = 0,
+                blockedCount = 2,
+                decoyDensity = 0f,
+                preAlignedRatio = 0.45f
             )
             DifficultyGroup.POND -> ChapterRecipe(
-                group = group, rows = 5, cols = 5, minPathLen = 10, maxPathLen = 15,
-                dewdrops = if (late) 2 else 1, lockedArrows = 2,
-                blockedCount = 3, decoyDensity = 0.25f
+                group = group, rows = 5, cols = 5, minPathLen = 7, maxPathLen = 11,
+                lockedArrows = if (late) 1 else 0,
+                blockedCount = 3, decoyDensity = 0.08f, preAlignedRatio = 0.35f
             )
-            DifficultyGroup.BRIDGES -> ChapterRecipe(
-                group = group, rows = if (late) 6 else 5, cols = if (late) 6 else 5,
-                minPathLen = if (late) 14 else 11, maxPathLen = if (late) 20 else 16,
-                bridges = 1, lockedArrows = 1, blockedCount = 3, decoyDensity = 0.28f
+            DifficultyGroup.WILLOW -> ChapterRecipe(
+                group = group, rows = if (late) 6 else 5, cols = 5,
+                minPathLen = if (late) 10 else 8, maxPathLen = if (late) 14 else 12,
+                lockedArrows = 1, blockedCount = 3, decoyDensity = 0.14f, preAlignedRatio = 0.28f
             )
             DifficultyGroup.CANOPY -> ChapterRecipe(
-                group = group, rows = 6, cols = 6, minPathLen = 13, maxPathLen = 19,
-                portals = 1, lockedArrows = 2, blockedCount = 4, decoyDensity = 0.30f
+                group = group, rows = 6, cols = 6, minPathLen = 11, maxPathLen = 16,
+                portals = 1, lockedArrows = 2, blockedCount = 4, decoyDensity = 0.18f, preAlignedRatio = 0.22f
             )
-            DifficultyGroup.CRYSTAL -> ChapterRecipe(
-                group = group, rows = 6, cols = 6, minPathLen = 13, maxPathLen = 20,
-                mirrors = if (late) 3 else 2, lockedArrows = 1, blockedCount = 4, decoyDensity = 0.32f
+            DifficultyGroup.HOLLOW -> ChapterRecipe(
+                group = group, rows = 6, cols = 6, minPathLen = 12, maxPathLen = 18,
+                portals = 1, lockedArrows = 2, blockedCount = 4, decoyDensity = 0.22f, preAlignedRatio = 0.16f
             )
             DifficultyGroup.BRIAR -> ChapterRecipe(
-                group = group, rows = 6, cols = 6, minPathLen = 14, maxPathLen = 21,
-                useSwitchGate = true, lockedArrows = 2, blockedCount = 4, decoyDensity = 0.32f
+                group = group, rows = 6, cols = 6, minPathLen = 14, maxPathLen = 20,
+                portals = if (late) 1 else 0, lockedArrows = 3, blockedCount = 5, decoyDensity = 0.25f, preAlignedRatio = 0.12f
             )
             DifficultyGroup.RUINS -> ChapterRecipe(
                 group = group, rows = 6, cols = 6, minPathLen = 15, maxPathLen = 22,
-                dewdrops = 2, bridges = 1, lockedArrows = 2, blockedCount = 4, decoyDensity = 0.35f
+                portals = 1, lockedArrows = 3, blockedCount = 5, decoyDensity = 0.28f, preAlignedRatio = 0.10f
             )
-            DifficultyGroup.PRISM -> ChapterRecipe(
-                group = group, rows = if (late) 7 else 6, cols = 6, minPathLen = 15, maxPathLen = 23,
-                mirrors = 3, portals = 1, lockedArrows = 1, blockedCount = 4, decoyDensity = 0.35f
+            DifficultyGroup.GLADE -> ChapterRecipe(
+                group = group, rows = 7, cols = 6, minPathLen = 16, maxPathLen = 23,
+                portals = 1, lockedArrows = 2, blockedCount = 5, decoyDensity = 0.30f, preAlignedRatio = 0.08f
             )
             DifficultyGroup.FERNS -> ChapterRecipe(
-                group = group, rows = 7, cols = 6, minPathLen = 16, maxPathLen = 24,
-                useSwitchGate = true, dewdrops = 2, bridges = 1, lockedArrows = 2,
-                blockedCount = 5, decoyDensity = 0.36f
+                group = group, rows = 7, cols = 6, minPathLen = 17, maxPathLen = 25,
+                portals = 1, lockedArrows = 3, blockedCount = 5, decoyDensity = 0.33f, preAlignedRatio = 0.05f
             )
             DifficultyGroup.TWILIGHT -> ChapterRecipe(
                 group = group, rows = 7, cols = 7, minPathLen = 19, maxPathLen = 27,
-                bridges = if (late) 2 else 1, dewdrops = 1, lockedArrows = 3,
-                blockedCount = 5, decoyDensity = 0.38f
+                portals = if (late) 2 else 1, lockedArrows = 3, blockedCount = 6, decoyDensity = 0.36f
             )
-            DifficultyGroup.MIRROR_LAKE -> ChapterRecipe(
-                group = group, rows = 7, cols = 7, minPathLen = 19, maxPathLen = 27,
-                mirrors = 4, bridges = 1, lockedArrows = 2, blockedCount = 5, decoyDensity = 0.40f
+            DifficultyGroup.LAKE -> ChapterRecipe(
+                group = group, rows = 7, cols = 7, minPathLen = 20, maxPathLen = 28,
+                portals = 1, lockedArrows = 3, blockedCount = 6, decoyDensity = 0.38f
             )
             DifficultyGroup.SANCTUARY -> ChapterRecipe(
-                group = group, rows = 7, cols = 7, minPathLen = 20, maxPathLen = 28,
-                useSwitchGate = true, portals = 1, dewdrops = 2, lockedArrows = 2,
-                blockedCount = 5, decoyDensity = 0.40f
+                group = group, rows = 7, cols = 7, minPathLen = 21, maxPathLen = 29,
+                portals = 2, lockedArrows = 3, blockedCount = 6, decoyDensity = 0.40f
             )
             DifficultyGroup.THICKET -> ChapterRecipe(
-                group = group, rows = 7, cols = 7, minPathLen = 20, maxPathLen = 29,
-                portals = 2, dewdrops = 2, lockedArrows = 3, blockedCount = 6, decoyDensity = 0.42f
+                group = group, rows = 7, cols = 7, minPathLen = 22, maxPathLen = 30,
+                portals = 2, lockedArrows = 4, blockedCount = 6, decoyDensity = 0.42f
             )
             DifficultyGroup.TERRACE -> ChapterRecipe(
-                group = group, rows = 8, cols = 7, minPathLen = 22, maxPathLen = 32,
-                mirrors = 4, bridges = 2, lockedArrows = 2, blockedCount = 6, decoyDensity = 0.42f
+                group = group, rows = 8, cols = 7, minPathLen = 23, maxPathLen = 32,
+                portals = 1, lockedArrows = 3, blockedCount = 7, decoyDensity = 0.44f
             )
             DifficultyGroup.EMERALD_MAZE -> ChapterRecipe(
-                group = group, rows = 8, cols = 7, minPathLen = 23, maxPathLen = 33,
-                useSwitchGate = true, dewdrops = 3, lockedArrows = 3, blockedCount = 7, decoyDensity = 0.44f
+                group = group, rows = 8, cols = 7, minPathLen = 24, maxPathLen = 34,
+                portals = 2, lockedArrows = 4, blockedCount = 7, decoyDensity = 0.45f
             )
             DifficultyGroup.LABYRINTH -> ChapterRecipe(
-                group = group, rows = 8, cols = 8, minPathLen = 24, maxPathLen = 34,
-                bridges = 2, portals = 1, lockedArrows = 3, blockedCount = 7, decoyDensity = 0.45f
+                group = group, rows = 8, cols = 8, minPathLen = 25, maxPathLen = 35,
+                portals = 1, lockedArrows = 4, blockedCount = 7, decoyDensity = 0.46f
             )
             DifficultyGroup.NEBULA -> ChapterRecipe(
-                group = group, rows = 8, cols = 8, minPathLen = 25, maxPathLen = 35,
-                mirrors = 5, dewdrops = 3, portals = 1, lockedArrows = 3,
-                blockedCount = 7, decoyDensity = 0.46f
+                group = group, rows = 8, cols = 8, minPathLen = 26, maxPathLen = 36,
+                portals = 2, lockedArrows = 4, blockedCount = 7, decoyDensity = 0.48f
             )
             DifficultyGroup.CITADEL -> ChapterRecipe(
-                group = group, rows = 8, cols = 8, minPathLen = 26, maxPathLen = 36,
-                useSwitchGate = true, bridges = 2, mirrors = 4, lockedArrows = 3,
-                blockedCount = 7, decoyDensity = 0.48f
+                group = group, rows = 8, cols = 8, minPathLen = 27, maxPathLen = 38,
+                portals = 2, lockedArrows = 4, blockedCount = 8, decoyDensity = 0.48f
             )
             DifficultyGroup.AURORA -> ChapterRecipe(
-                group = group, rows = 8, cols = 8, minPathLen = 27, maxPathLen = 38,
-                portals = 2, bridges = 2, dewdrops = 2, lockedArrows = 4,
-                blockedCount = 7, decoyDensity = 0.48f
+                group = group, rows = 8, cols = 8, minPathLen = 28, maxPathLen = 39,
+                portals = 2, lockedArrows = 4, blockedCount = 8, decoyDensity = 0.50f
             )
             DifficultyGroup.CELESTIAL -> ChapterRecipe(
-                group = group, rows = 8, cols = 8, minPathLen = 28, maxPathLen = 40,
-                useSwitchGate = true, bridges = 2, portals = 2, mirrors = 4, dewdrops = 3,
-                lockedArrows = 4, blockedCount = 6, decoyDensity = 0.50f
+                group = group, rows = 8, cols = 8, minPathLen = 30, maxPathLen = 42,
+                portals = 2, lockedArrows = 4, blockedCount = 7, decoyDensity = 0.52f
             )
         }
     }
@@ -157,11 +153,10 @@ object ProceduralLevelGenerator {
         val recipe = recipeForLevel(id)
         val indexInChapter = (id - 1) % 30
         val tip = when (id) {
-            31 -> "Glowing Dewdrops must all be collected before the Lantern can light!"
-            61 -> "Wooden Overpass Bridges let paths cross both horizontally and vertically."
+            31 -> "Carved stone arrows stay fixed — guide your path through them."
             91 -> "Teal portals warp the firefly cleanly to their matching twin."
-            121 -> "Moonstone Mirrors (/ and \\) deflect the firefly 90°. Tap to flip!"
-            151 -> "Fly over the Blossom Switch to bloom open the Thorn Gate ahead."
+            271 -> "7×7 twilight gardens! Follow the trail patiently one turn at a time."
+            451 -> "8×8 night labyrinths — weave through portals and carved stones."
             else -> null
         }
 
@@ -199,11 +194,7 @@ object ProceduralLevelGenerator {
             cols = 7,
             minPathLen = 20,
             maxPathLen = 28,
-            dewdrops = 2,
-            bridges = 1,
             portals = 1,
-            mirrors = 3,
-            useSwitchGate = true,
             lockedArrows = 2,
             blockedCount = 5,
             decoyDensity = 0.42f
@@ -218,7 +209,7 @@ object ProceduralLevelGenerator {
             ),
             recipe = recipe,
             baseSeed = seed,
-            tip = "Daily Challenge: Combine bridges, mirrors, portals, and dewdrops at your own pace.",
+            tip = "Daily 7×7 Challenge: Rotate the arrows to light today's lantern.",
             isTricky = true
         )
         return dateKey to level
@@ -233,7 +224,6 @@ object ProceduralLevelGenerator {
         tip: String?,
         isTricky: Boolean
     ): LevelDefinition {
-        // Phase 1: Try full recipe (up to 45 seeds)
         for (attempt in 0 until 45) {
             val candidate = tryBuildLevel(
                 id = id,
@@ -249,10 +239,9 @@ object ProceduralLevelGenerator {
                 return candidate
             }
         }
-        // Phase 2: Relax optional feature count slightly if path was tight (still strictly validated)
+
         val relaxed = recipe.copy(
-            minPathLen = (recipe.minPathLen - 4).coerceAtLeast(7),
-            bridges = recipe.bridges.coerceAtMost(1),
+            minPathLen = (recipe.minPathLen - 4).coerceAtLeast(5),
             portals = recipe.portals.coerceAtMost(1)
         )
         for (attempt in 0 until 60) {
@@ -271,7 +260,6 @@ object ProceduralLevelGenerator {
             }
         }
 
-        // Phase 3: Guaranteed deterministic snake fallback (never fails)
         return buildGuaranteedSnakeFallback(id, name, keepsake, recipe, baseSeed, tip, isTricky)
     }
 
@@ -300,8 +288,7 @@ object ProceduralLevelGenerator {
         val walk = mutableListOf<WalkNode>()
         val used = mutableSetOf<GridPos>()
         val portalPairs = mutableListOf<Pair<GridPos, GridPos>>()
-        val overpassCells = mutableSetOf<GridPos>()
-        val specialCells = mutableSetOf<GridPos>()
+        val portalCells = mutableSetOf<GridPos>()
 
         val firstNext = step(startPos, startDir)
         walk.add(WalkNode(startPos, null, startDir))
@@ -312,14 +299,12 @@ object ProceduralLevelGenerator {
         walk.add(WalkNode(curr, prevDir, null))
 
         val targetLen = recipe.minPathLen + rng.nextInt((recipe.maxPathLen - recipe.minPathLen + 1).coerceAtLeast(1))
-        var bridgesPlaced = 0
         var portalsPlaced = 0
 
         var guard = 0
         while (walk.size < targetLen && guard < rows * cols * 4) {
             guard++
 
-            // Try Portal jump periodically after initial steps
             if (portalsPlaced < recipe.portals && walk.size >= 4 && walk.size < targetLen - 4 && rng.nextInt(4) == 0) {
                 val portalDirs = Direction.entries.filter { d ->
                     val entry = step(curr, d)
@@ -335,7 +320,6 @@ object ProceduralLevelGenerator {
                             val after = step(exit, d)
                             val dist = abs(exit.row - entry.row) + abs(exit.col - entry.col)
                             if (exit !in used && exit != entry && dist >= 3 && inBounds(after) && after !in used && after != entry) {
-                                // Make sure after has at least one onward neighbor
                                 val hasOnward = Direction.entries.any { nd ->
                                     val np = step(after, nd)
                                     inBounds(np) && np !in used && np != entry && np != exit
@@ -352,8 +336,8 @@ object ProceduralLevelGenerator {
                         used.add(exit)
                         used.add(after)
                         portalPairs.add(entry to exit)
-                        specialCells.add(entry)
-                        specialCells.add(exit)
+                        portalCells.add(entry)
+                        portalCells.add(exit)
                         curr = after
                         prevDir = d
                         walk.add(WalkNode(curr, prevDir, null))
@@ -365,41 +349,6 @@ object ProceduralLevelGenerator {
                 if (jumped) continue
             }
 
-            // Try Overpass Bridge crossing if desired
-            if (bridgesPlaced < recipe.bridges && walk.size >= 5 && walk.size < targetLen - 2) {
-                val bridgeDirs = Direction.entries.shuffled(rng)
-                var bridged = false
-                for (d in bridgeDirs) {
-                    val cross = step(curr, d)
-                    val after = step(cross, d)
-                    if (!inBounds(after) || after in used) continue
-                    // cross must appear strictly once in walk as an internal straight-through perpendicular node
-                    val matches = walk.withIndex().filter { it.value.pos == cross }
-                    if (matches.size == 1) {
-                        val node = matches.first().value
-                        val nIn = node.inDir
-                        val nOut = node.outDir
-                        if (nIn != null && nOut != null && nIn == nOut &&
-                            cross !in specialCells &&
-                            (nIn.dRow == 0) != (d.dRow == 0) // perpendicular
-                        ) {
-                            walk.last().outDir = d
-                            overpassCells.add(cross)
-                            specialCells.add(cross)
-                            used.add(after)
-                            curr = after
-                            prevDir = d
-                            walk.add(WalkNode(curr, prevDir, null))
-                            bridgesPlaced++
-                            bridged = true
-                            break
-                        }
-                    }
-                }
-                if (bridged) continue
-            }
-
-            // Warnsdorff heuristic step among unvisited neighbors
             val neighbors = Direction.entries.mapNotNull { d ->
                 val np = step(curr, d)
                 if (!inBounds(np) || np in used) null
@@ -413,11 +362,9 @@ object ProceduralLevelGenerator {
             }
             if (neighbors.isEmpty()) break
 
-            // Prefer straight-through slightly to give Dewdrop / Switch / Gate slots, and avoid dead-ends (deg == 0) unless closing
             val nonDead = neighbors.filter { it.third > 0 }.ifEmpty { neighbors }
-            val chosen = nonDead.minByOrNull { (d, _, deg) ->
-                val straightBonus = if (d == prevDir) -0.45 else 0.0
-                deg.toDouble() + straightBonus + rng.nextDouble() * 0.65
+            val chosen = nonDead.minByOrNull { (_, _, deg) ->
+                deg.toDouble() + rng.nextDouble() * 0.70
             } ?: break
 
             walk.last().outDir = chosen.first
@@ -428,9 +375,7 @@ object ProceduralLevelGenerator {
         }
 
         if (walk.size < recipe.minPathLen) return null
-        if (requireAllFeatures) {
-            if (bridgesPlaced < recipe.bridges || portalsPlaced < recipe.portals) return null
-        }
+        if (requireAllFeatures && portalsPlaced < recipe.portals) return null
 
         val cells = LinkedHashMap<GridPos, CellType>()
         cells[walk.first().pos] = CellType.Start(walk.first().outDir ?: startDir)
@@ -440,98 +385,36 @@ object ProceduralLevelGenerator {
             cells[entry] = CellType.Portal(idx + 1)
             cells[exit] = CellType.Portal(idx + 1)
         }
-        overpassCells.forEach { op ->
-            cells[op] = CellType.Overpass
-        }
 
         val internalIndices = (1 until walk.lastIndex).filter { idx ->
-            walk[idx].pos !in specialCells
-        }
-        val straightIndices = internalIndices.filter { idx ->
-            val n = walk[idx]
-            n.inDir != null && n.outDir != null && n.inDir == n.outDir
+            walk[idx].pos !in portalCells
         }
 
-        // Place Switch & Gate on straight segments (Switch strictly before Gate)
-        var switchIdx: Int? = null
-        var gateIdx: Int? = null
-        if (recipe.useSwitchGate) {
-            val earlyMax = (walk.size * 0.50).toInt().coerceAtLeast(2)
-            val lateMin = (walk.size * 0.60).toInt().coerceAtMost(walk.lastIndex - 1)
-            val earlyStraights = straightIndices.filter { it <= earlyMax }
-            val lateStraights = straightIndices.filter { it >= lateMin }
-            if (earlyStraights.isNotEmpty() && lateStraights.isNotEmpty()) {
-                val s = earlyStraights[rng.nextInt(earlyStraights.size)]
-                val gCandidates = lateStraights.filter { it > s + 1 }
-                if (gCandidates.isNotEmpty()) {
-                    switchIdx = s
-                    gateIdx = gCandidates[rng.nextInt(gCandidates.size)]
-                    cells[walk[s].pos] = CellType.Switch
-                    cells[walk[gateIdx].pos] = CellType.Gate
-                }
-            }
-            if (requireAllFeatures && (switchIdx == null || gateIdx == null)) return null
-        }
-
-        // Place Dewdrops on remaining straight segments
-        val remainingStraights = straightIndices.filter { it != switchIdx && it != gateIdx }.shuffled(rng)
-        val dewdropsToPlace = recipe.dewdrops.coerceAtMost(remainingStraights.size)
-        if (requireAllFeatures && dewdropsToPlace < recipe.dewdrops) return null
-        for (i in 0 until dewdropsToPlace) {
-            cells[walk[remainingStraights[i]].pos] = CellType.Dewdrop
-        }
-
-        // Collect turning nodes for Mirrors / Arrows / LockedArrows
-        var mirrorsPlaced = 0
         var lockedPlaced = 0
-        val turningIndices = internalIndices.filter { idx ->
-            val n = walk[idx]
-            walk[idx].pos !in cells && n.inDir != null && n.outDir != null && n.inDir != n.outDir
-        }.shuffled(rng)
-
-        for (idx in turningIndices) {
-            val n = walk[idx]
-            val pos = n.pos
-            val inD = n.inDir!!
-            val outD = n.outDir!!
-            if (mirrorsPlaced < recipe.mirrors) {
-                val tilt = MirrorTilt.forTurn(inD, outD)
-                if (tilt != null) {
-                    val initTilt = if (rng.nextInt(10) < 7) tilt.toggle() else tilt
-                    cells[pos] = CellType.Mirror(initialTilt = initTilt, solutionTilt = tilt)
-                    mirrorsPlaced++
-                    continue
-                }
-            }
-            if (lockedPlaced < recipe.lockedArrows && (internalIndices.size - lockedPlaced) > 5) {
+        var scrambledCount = 0
+        val shuffledInternal = internalIndices.shuffled(rng)
+        for (idx in shuffledInternal) {
+            val pos = walk[idx].pos
+            val outD = walk[idx].outDir ?: continue
+            if (lockedPlaced < recipe.lockedArrows && (internalIndices.size - lockedPlaced) > 4) {
                 cells[pos] = CellType.LockedArrow(outD)
                 lockedPlaced++
             } else {
-                val initDir = scrambleDirection(outD, rng)
-                cells[pos] = CellType.Arrow(initialDirection = initDir, solutionDirection = outD)
-            }
-        }
-        if (requireAllFeatures && mirrorsPlaced < recipe.mirrors) return null
-
-        // Fill remaining unassigned walk nodes with Arrows or LockedArrows
-        for (idx in internalIndices) {
-            val pos = walk[idx].pos
-            if (pos !in cells) {
-                val outD = walk[idx].outDir ?: continue
-                if (lockedPlaced < recipe.lockedArrows && rng.nextInt(4) == 0 && cells.values.count { it is CellType.Arrow || it is CellType.Mirror } >= 4) {
-                    cells[pos] = CellType.LockedArrow(outD)
-                    lockedPlaced++
-                } else {
-                    cells[pos] = CellType.Arrow(initialDirection = scrambleDirection(outD, rng), solutionDirection = outD)
+                val keepAligned = scrambledCount >= 2 && rng.nextFloat() < recipe.preAlignedRatio
+                val initD = if (keepAligned) outD else {
+                    scrambledCount++
+                    scrambleDirection(outD, rng)
                 }
+                cells[pos] = CellType.Arrow(
+                    initialDirection = initD,
+                    solutionDirection = outD
+                )
             }
         }
 
-        // Guarantee at least one rotatable tile is scrambled away from solution
-        val rotatablePositions = cells.entries.filter { it.value is CellType.Arrow || it.value is CellType.Mirror }
-        if (rotatablePositions.isEmpty()) return null
+        val arrowCount = cells.values.count { it is CellType.Arrow }
+        if (arrowCount < 1) return null
 
-        // Fill remaining unused grid cells with Blocked boulders, Decoy Arrows/Mirrors, and Empty
         val emptyGridCells = mutableListOf<GridPos>()
         for (r in 0 until rows) {
             for (c in 0 until cols) {
@@ -547,14 +430,9 @@ object ProceduralLevelGenerator {
                 cells[p] = CellType.Blocked
                 blockedLeft--
             } else if (rng.nextFloat() < recipe.decoyDensity) {
-                if (recipe.mirrors > 0 && rng.nextInt(6) == 0) {
-                    val t = if (rng.nextBoolean()) MirrorTilt.SLASH else MirrorTilt.BACKSLASH
-                    cells[p] = CellType.Mirror(t, t.toggle())
-                } else {
-                    val d1 = Direction.entries[rng.nextInt(4)]
-                    val d2 = scrambleDirection(d1, rng)
-                    cells[p] = CellType.Arrow(initialDirection = d1, solutionDirection = d2)
-                }
+                val d1 = Direction.entries[rng.nextInt(4)]
+                val d2 = scrambleDirection(d1, rng)
+                cells[p] = CellType.Arrow(initialDirection = d1, solutionDirection = d2)
             } else {
                 cells[p] = CellType.Empty
             }
@@ -572,8 +450,7 @@ object ProceduralLevelGenerator {
             tip = tip
         )
 
-        // Ensure not accidentally pre-solved
-        val initRes = PathSimulator.simulate(level, level.initialArrowDirections(), level.initialMirrorTilts())
+        val initRes = PathSimulator.simulate(level, level.initialArrowDirections())
         if (initRes.outcome is PathOutcome.Success) {
             return null
         }
@@ -602,7 +479,6 @@ object ProceduralLevelGenerator {
         val cols = recipe.cols
         val cells = LinkedHashMap<GridPos, CellType>()
 
-        // Serpentine path across top half to guarantee valid solvable puzzle
         val snake = mutableListOf<GridPos>()
         for (r in 0 until rows) {
             if (r % 2 == 0) {
@@ -611,20 +487,19 @@ object ProceduralLevelGenerator {
                 for (c in cols - 1 downTo 0) snake.add(GridPos(r, c))
             }
         }
-        val trimmedLen = (rows * cols * 2 / 3).coerceIn(8, snake.size)
+        val trimmedLen = (rows * cols * 2 / 3).coerceIn(6, snake.size)
         val path = snake.take(trimmedLen)
 
         for (i in path.indices) {
             val p = path[i]
             when (i) {
-                0 -> {
-                    val d = dirBetween(p, path[1])
-                    cells[p] = CellType.Start(d)
-                }
+                0 -> cells[p] = CellType.Start(dirBetween(p, path[1]))
                 path.lastIndex -> cells[p] = CellType.Goal
                 else -> {
                     val outD = dirBetween(p, path[i + 1])
-                    cells[p] = CellType.Arrow(scrambleDirection(outD, rng), outD)
+                    val keepAligned = i > 2 && rng.nextFloat() < recipe.preAlignedRatio
+                    val initD = if (keepAligned) outD else scrambleDirection(outD, rng)
+                    cells[p] = CellType.Arrow(initD, outD)
                 }
             }
         }

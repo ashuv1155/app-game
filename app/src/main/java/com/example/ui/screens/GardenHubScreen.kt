@@ -200,19 +200,11 @@ fun GardenHubScreen(
                     groupRatio = groupRatio,
                     nextLevelId = nextLevel.id,
                     allCompleted = completedCount >= totalLevels,
+                    dailySolved = dailySolved,
                     onContinue = { onSelectLevel(nextLevel.id) },
+                    onPlayDaily = onPlayDaily,
                     onQuickToggleTheme = onQuickToggleTheme,
                     onOpenTutorial = onOpenTutorial
-                )
-            }
-
-            // Offline Daily Night-Garden Challenge Card
-            item {
-                DailyChallengeBannerCard(
-                    dateKey = dailyDateKey,
-                    solvedToday = dailySolved,
-                    onClick = onPlayDaily,
-                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
             }
 
@@ -323,6 +315,16 @@ fun GardenHubScreen(
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
             }
+
+            // Offline Daily Night-Garden Challenge Card (placed below the main level path so Level 1 starts at top)
+            item {
+                DailyChallengeBannerCard(
+                    dateKey = dailyDateKey,
+                    solvedToday = dailySolved,
+                    onClick = onPlayDaily,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -402,7 +404,7 @@ private fun DailyChallengeBannerCard(
             .clip(shape)
             .border(1.2.dp, accent.copy(alpha = 0.55f), shape)
             .clickable(onClick = onClick)
-            .testTag("daily_puzzle_button")
+            .testTag("daily_puzzle_footer_card")
     ) {
         Row(
             modifier = Modifier
@@ -629,7 +631,9 @@ private fun IllustratedHeroBanner(
     groupRatio: Float,
     nextLevelId: Int,
     allCompleted: Boolean,
+    dailySolved: Boolean,
     onContinue: () -> Unit,
+    onPlayDaily: () -> Unit,
     onQuickToggleTheme: () -> Unit,
     onOpenTutorial: () -> Unit
 ) {
@@ -804,6 +808,26 @@ private fun IllustratedHeroBanner(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val btnBg = if (colors.isDark) Color(0xFF0B1120).copy(alpha = 0.50f) else Color.White.copy(alpha = 0.85f)
                     val btnFg = if (colors.isDark) Color(0xFFE2E8F0) else Color(0xFF334155)
+                    IconButton(
+                        onClick = onPlayDaily,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(btnBg)
+                            .border(
+                                width = 1.dp,
+                                color = if (dailySolved) colors.tealAccent.copy(alpha = 0.65f) else colors.goldAccent.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
+                            .testTag("daily_puzzle_button")
+                    ) {
+                        Icon(
+                            imageVector = if (dailySolved) Icons.Rounded.AutoAwesome else Icons.Rounded.CalendarMonth,
+                            contentDescription = "Daily 7×7 Challenge",
+                            tint = if (dailySolved) colors.tealAccent else colors.goldAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     IconButton(
                         onClick = onQuickToggleTheme,
                         modifier = Modifier

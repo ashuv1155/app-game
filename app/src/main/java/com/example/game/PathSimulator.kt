@@ -3,9 +3,7 @@ package com.example.game
 data class TraceStep(
     val pos: GridPos,
     val outgoingDirection: Direction,
-    val isPortalExit: Boolean = false,
-    val collectedDewdropsCount: Int = 0,
-    val gateOpen: Boolean = false
+    val isPortalExit: Boolean = false
 )
 
 sealed class PathOutcome {
@@ -14,76 +12,50 @@ sealed class PathOutcome {
     data class HitBlocked(val lastPos: GridPos, val blockedPos: GridPos) : PathOutcome()
     data class HitEmpty(val emptyPos: GridPos) : PathOutcome()
     data class LoopDetected(val loopStartStepIndex: Int, val repeatPos: GridPos) : PathOutcome()
-    data class MissedDewdrops(val goalPos: GridPos, val remainingCount: Int) : PathOutcome()
-    data class HitClosedGate(val lastPos: GridPos, val gatePos: GridPos) : PathOutcome()
 
     fun friendlyMessage(): String = when (this) {
         is Success -> "Lantern lit! The firefly arrived safely home."
-        is HitWall -> "The firefly reached the garden wall. Try turning a tile inward."
+        is HitWall -> "The firefly reached the garden wall. Try turning an arrow inward."
         is HitBlocked -> "A mossy stone boulder blocks the path ahead."
-        is HitEmpty -> "The firefly drifted onto an empty patch with nothing to guide it."
-        is LoopDetected -> "The firefly is dancing in a loop! Adjust one of the glowing tiles."
-        is MissedDewdrops -> {
-            val plural = if (remainingCount == 1) "1 dewdrop remains" else "$remainingCount dewdrops remain"
-            "The lantern needs every dewdrop first ($plural)."
-        }
-        is HitClosedGate -> "A thorn gate blocks the path! Visit the Blossom Switch first."
+        is HitEmpty -> "The firefly drifted onto an empty patch with no arrow to guide it."
+        is LoopDetected -> "The firefly is dancing in a loop! Adjust one of the glowing arrows."
     }
 }
 
 data class TraceResult(
     val steps: List<TraceStep>,
-    val outcome: PathOutcome,
-    val collectedDewdrops: Set<GridPos> = emptySet(),
-    val gateOpened: Boolean = false
+    val outcome: PathOutcome
 )
-
-sealed class HintAction {
-    data class RotateArrow(val pos: GridPos, val targetDirection: Direction) : HintAction()
-    data class FlipMirror(val pos: GridPos, val targetTilt: MirrorTilt) : HintAction()
-}
 
 object PathSimulator {
 
-    private data class SimVisitKey(
-        val pos: GridPos,
-        val dir: Direction,
-        val dewdrops: Set<GridPos>,
-        val gateOpen: Boolean
-    )
+    private data class VisitKey(val pos: GridPos, val dir: Direction)
 
     fun simulate(
         level: LevelDefinition,
-        arrowDirections: Map<GridPos, Direction>,
-        mirrorTilts: Map<GridPos, MirrorTilt> = emptyMap()
+        arrowDirections: Map<GridPos, Direction>
     ): TraceResult {
         val (startPos, launchDir) = level.startEntry()
             ?: return TraceResult(emptyList(), PathOutcome.HitEmpty(GridPos(0, 0)))
 
-        val requiredDewdrops = level.dewdropPositions()
-        val collectedDewdrops = mutableSetOf<GridPos>()
-        var gateOpen = false
-
         val steps = mutableListOf<TraceStep>()
-        val visitedAtStep = mutableMapOf<SimVisitKey, Int>()
+        val visitedAtStep = mutableMapOf<VisitKey, Int>()
 
         var currentPos = startPos
         var currentDir = launchDir
         var currentIsPortalExit = false
 
-        val maxSteps = level.rows * level.cols * 4 + 12
+        val maxSteps = level.rows * level.cols * 3 + 12
 
         for (stepCount in 0 until maxSteps) {
             steps.add(
                 TraceStep(
                     pos = currentPos,
                     outgoingDirection = currentDir,
-                    isPortalExit = currentIsPortalExit,
-                    collectedDewdropsCount = collectedDewdrops.size,
-                    gateOpen = gateOpen
+                    isPortalExit = currentIsPortalExit
                 )
             )
-            visitedAtStep[SimVisitKey(currentPos, currentDir, collectedDewdrops.toSet(), gateOpen)] = steps.lastIndex
+            visitedAtStep[VisitKey(currentPos, currentDir)] = steps.lastIndex
             currentIsPortalExit = false
 
             val nextPos = GridPos(
@@ -94,163 +66,68 @@ object PathSimulator {
             if (nextPos.row !in 0 until level.rows || nextPos.col !in 0 until level.cols) {
                 return TraceResult(
                     steps = steps,
-                    outcome = PathOutcome.HitWall(currentPos, nextPos),
-                    collectedDewdrops = collectedDewdrops.toSet(),
-                    gateOpened = gateOpen
+                    outcome = PathOutcome.HitWall(currentPos, nextPos)
                 )
             }
 
             when (val cell = level.cells[nextPos]) {
                 is CellType.Goal -> {
-                    steps.add(
-                        TraceStep(
-                            pos = nextPos,
-                            outgoingDirection = currentDir,
-                            collectedDewdropsCount = collectedDewdrops.size,
-                            gateOpen = gateOpen
-                        )
-                    )
-                    val remaining = requiredDewdrops.size - collectedDewdrops.size
-                    val outcome = if (remaining > 0) {
-                        PathOutcome.MissedDewdrops(nextPos, remaining)
-                    } else {
-                        PathOutcome.Success(nextPos)
-                    }
+                    steps.add(TraceStep(nextPos, currentDir))
                     return TraceResult(
                         steps = steps,
-                        outcome = outcome,
-                        collectedDewdrops = collectedDewdrops.toSet(),
-                        gateOpened = gateOpen
+                        outcome = PathOutcome.Success(nextPos)
                     )
                 }
                 is CellType.Blocked -> {
                     return TraceResult(
                         steps = steps,
-                        outcome = PathOutcome.HitBlocked(currentPos, nextPos),
-                        collectedDewdrops = collectedDewdrops.toSet(),
-                        gateOpened = gateOpen
+                        outcome = PathOutcome.HitBlocked(currentPos, nextPos)
                     )
                 }
                 is CellType.Empty, null -> {
-                    steps.add(
-                        TraceStep(
-                            pos = nextPos,
-                            outgoingDirection = currentDir,
-                            collectedDewdropsCount = collectedDewdrops.size,
-                            gateOpen = gateOpen
-                        )
-                    )
+                    steps.add(TraceStep(nextPos, currentDir))
                     return TraceResult(
                         steps = steps,
-                        outcome = PathOutcome.HitEmpty(nextPos),
-                        collectedDewdrops = collectedDewdrops.toSet(),
-                        gateOpened = gateOpen
+                        outcome = PathOutcome.HitEmpty(nextPos)
                     )
                 }
                 is CellType.Start -> {
-                    steps.add(
-                        TraceStep(
-                            pos = nextPos,
-                            outgoingDirection = currentDir,
-                            collectedDewdropsCount = collectedDewdrops.size,
-                            gateOpen = gateOpen
-                        )
-                    )
+                    steps.add(TraceStep(nextPos, currentDir))
                     return TraceResult(
                         steps = steps,
-                        outcome = PathOutcome.LoopDetected(0, nextPos),
-                        collectedDewdrops = collectedDewdrops.toSet(),
-                        gateOpened = gateOpen
+                        outcome = PathOutcome.LoopDetected(0, nextPos)
                     )
                 }
                 is CellType.Arrow -> {
                     val nextDir = arrowDirections[nextPos] ?: cell.initialDirection
-                    val key = SimVisitKey(nextPos, nextDir, collectedDewdrops.toSet(), gateOpen)
+                    val key = VisitKey(nextPos, nextDir)
                     val prevIndex = visitedAtStep[key]
                     if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, nextDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
+                        steps.add(TraceStep(nextPos, nextDir))
+                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos))
                     }
                     currentPos = nextPos
                     currentDir = nextDir
                 }
                 is CellType.LockedArrow -> {
                     val nextDir = cell.direction
-                    val key = SimVisitKey(nextPos, nextDir, collectedDewdrops.toSet(), gateOpen)
+                    val key = VisitKey(nextPos, nextDir)
                     val prevIndex = visitedAtStep[key]
                     if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, nextDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
+                        steps.add(TraceStep(nextPos, nextDir))
+                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos))
                     }
                     currentPos = nextPos
                     currentDir = nextDir
-                }
-                is CellType.Mirror -> {
-                    val tilt = mirrorTilts[nextPos] ?: cell.initialTilt
-                    val nextDir = tilt.reflect(currentDir)
-                    val key = SimVisitKey(nextPos, nextDir, collectedDewdrops.toSet(), gateOpen)
-                    val prevIndex = visitedAtStep[key]
-                    if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, nextDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
-                    }
-                    currentPos = nextPos
-                    currentDir = nextDir
-                }
-                is CellType.Overpass -> {
-                    val key = SimVisitKey(nextPos, currentDir, collectedDewdrops.toSet(), gateOpen)
-                    val prevIndex = visitedAtStep[key]
-                    if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
-                    }
-                    currentPos = nextPos
-                }
-                is CellType.Dewdrop -> {
-                    collectedDewdrops.add(nextPos)
-                    val key = SimVisitKey(nextPos, currentDir, collectedDewdrops.toSet(), gateOpen)
-                    val prevIndex = visitedAtStep[key]
-                    if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
-                    }
-                    currentPos = nextPos
-                }
-                is CellType.Switch -> {
-                    gateOpen = true
-                    val key = SimVisitKey(nextPos, currentDir, collectedDewdrops.toSet(), gateOpen)
-                    val prevIndex = visitedAtStep[key]
-                    if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
-                    }
-                    currentPos = nextPos
-                }
-                is CellType.Gate -> {
-                    if (!gateOpen) {
-                        return TraceResult(
-                            steps = steps,
-                            outcome = PathOutcome.HitClosedGate(currentPos, nextPos),
-                            collectedDewdrops = collectedDewdrops.toSet(),
-                            gateOpened = gateOpen
-                        )
-                    }
-                    val key = SimVisitKey(nextPos, currentDir, collectedDewdrops.toSet(), gateOpen)
-                    val prevIndex = visitedAtStep[key]
-                    if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
-                    }
-                    currentPos = nextPos
                 }
                 is CellType.Portal -> {
-                    val key = SimVisitKey(nextPos, currentDir, collectedDewdrops.toSet(), gateOpen)
+                    val key = VisitKey(nextPos, currentDir)
                     val prevIndex = visitedAtStep[key]
                     if (prevIndex != null) {
-                        steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos), collectedDewdrops.toSet(), gateOpen)
+                        steps.add(TraceStep(nextPos, currentDir))
+                        return TraceResult(steps, PathOutcome.LoopDetected(prevIndex, nextPos))
                     }
-                    steps.add(TraceStep(nextPos, currentDir, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
+                    steps.add(TraceStep(nextPos, currentDir))
                     visitedAtStep[key] = steps.lastIndex
 
                     val twinPos = level.cells.entries.firstOrNull { (pos, candidate) ->
@@ -258,14 +135,14 @@ object PathSimulator {
                     }?.key
 
                     if (twinPos == null) {
-                        return TraceResult(steps, PathOutcome.HitEmpty(nextPos), collectedDewdrops.toSet(), gateOpen)
+                        return TraceResult(steps, PathOutcome.HitEmpty(nextPos))
                     }
 
-                    val twinKey = SimVisitKey(twinPos, currentDir, collectedDewdrops.toSet(), gateOpen)
+                    val twinKey = VisitKey(twinPos, currentDir)
                     val twinPrev = visitedAtStep[twinKey]
                     if (twinPrev != null) {
-                        steps.add(TraceStep(twinPos, currentDir, isPortalExit = true, collectedDewdropsCount = collectedDewdrops.size, gateOpen = gateOpen))
-                        return TraceResult(steps, PathOutcome.LoopDetected(twinPrev, twinPos), collectedDewdrops.toSet(), gateOpen)
+                        steps.add(TraceStep(twinPos, currentDir, isPortalExit = true))
+                        return TraceResult(steps, PathOutcome.LoopDetected(twinPrev, twinPos))
                     }
 
                     currentPos = twinPos
@@ -274,85 +151,48 @@ object PathSimulator {
             }
         }
 
-        return TraceResult(steps, PathOutcome.LoopDetected(0, currentPos), collectedDewdrops.toSet(), gateOpen)
+        return TraceResult(steps, PathOutcome.LoopDetected(0, currentPos))
     }
 
     /**
-     * Walks the intended solution path and returns the first rotatable Arrow or Mirror
-     * that does not match its solution state.
+     * Walks the intended solution path and returns the first arrow whose direction
+     * does not match its solution direction.
      */
-    fun findNextHintAction(
+    fun findNextHintTile(
         level: LevelDefinition,
-        currentArrows: Map<GridPos, Direction>,
-        currentMirrors: Map<GridPos, MirrorTilt> = emptyMap()
-    ): HintAction? {
+        currentArrows: Map<GridPos, Direction>
+    ): Pair<GridPos, Direction>? {
         val (startPos, launchDir) = level.startEntry() ?: return null
-        val collected = mutableSetOf<GridPos>()
-        var gateOpen = false
-        val visited = mutableSetOf<SimVisitKey>()
+        val visited = mutableSetOf<VisitKey>()
         var pos = startPos
         var dir = launchDir
 
-        while (visited.add(SimVisitKey(pos, dir, collected.toSet(), gateOpen))) {
+        while (visited.add(VisitKey(pos, dir))) {
             val next = GridPos(pos.row + dir.dRow, pos.col + dir.dCol)
             if (next.row !in 0 until level.rows || next.col !in 0 until level.cols) break
             when (val cell = level.cells[next]) {
                 is CellType.Arrow -> {
                     val current = currentArrows[next] ?: cell.initialDirection
                     if (current != cell.solutionDirection) {
-                        return HintAction.RotateArrow(next, cell.solutionDirection)
+                        return next to cell.solutionDirection
                     }
                     pos = next
                     dir = cell.solutionDirection
-                }
-                is CellType.Mirror -> {
-                    val current = currentMirrors[next] ?: cell.initialTilt
-                    if (current != cell.solutionTilt) {
-                        return HintAction.FlipMirror(next, cell.solutionTilt)
-                    }
-                    pos = next
-                    dir = cell.solutionTilt.reflect(dir)
                 }
                 is CellType.LockedArrow -> {
                     pos = next
                     dir = cell.direction
                 }
-                is CellType.Overpass -> {
-                    pos = next
-                }
-                is CellType.Dewdrop -> {
-                    collected.add(next)
-                    pos = next
-                }
-                is CellType.Switch -> {
-                    gateOpen = true
-                    pos = next
-                }
-                is CellType.Gate -> {
-                    if (!gateOpen) break
-                    pos = next
-                }
                 is CellType.Portal -> {
                     val twinPos = level.cells.entries.firstOrNull { (p, c) ->
                         p != next && c is CellType.Portal && c.pairId == cell.pairId
                     }?.key ?: break
-                    visited.add(SimVisitKey(next, dir, collected.toSet(), gateOpen))
+                    visited.add(VisitKey(next, dir))
                     pos = twinPos
                 }
                 else -> break
             }
         }
         return null
-    }
-
-    /** Backwards-compatible wrapper for arrow-only callers/tests. */
-    fun findNextHintTile(
-        level: LevelDefinition,
-        currentArrows: Map<GridPos, Direction>
-    ): Pair<GridPos, Direction>? {
-        return when (val action = findNextHintAction(level, currentArrows, emptyMap())) {
-            is HintAction.RotateArrow -> action.pos to action.targetDirection
-            else -> null
-        }
     }
 }

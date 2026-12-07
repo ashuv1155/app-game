@@ -32,12 +32,10 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -98,25 +96,9 @@ fun GameplayScreen(
     val level = state.level
     val parTurns = remember(level.id) { level.parTurns() }
 
-    val hasDewdrops = remember(level.id) { level.hasDewdrops() }
-    val totalDewdrops = remember(level.id) { level.dewdropPositions().size }
-    val hasSwitchGate = remember(level.id) { level.hasSwitchGate() }
-
-    val activeStep = if (state.traceResult != null && state.activeStepIndex in state.traceResult.steps.indices) {
-        state.traceResult.steps[state.activeStepIndex]
-    } else null
-    val collectedDewdropsCount = activeStep?.collectedDewdropsCount ?: 0
-    val isGateOpenNow = activeStep?.gateOpen == true
-
     val mechanicNote = remember(level.id) {
         when {
             level.tip != null -> level.tip
-            level.hasMirrors() && level.hasSwitchGate() -> "Flip mirrors (/ or \\) and touch the blossom pad to unlock thorn gates."
-            level.hasMirrors() -> "Tap moonstone mirrors (/ or \\) to deflect the firefly 90°."
-            level.hasSwitchGate() -> "Fly over the pink blossom pad to unlock all thorn gates."
-            level.hasOverpasses() && hasDewdrops -> "Cross overpasses in both directions and gather every glowing dewdrop."
-            level.hasOverpasses() -> "Wooden overpass bridges let paths cross straight in two directions."
-            hasDewdrops -> "Gather every glowing dewdrop before reaching the lantern."
             level.hasPortals() && level.hasLockedArrows() -> "Portals warp the firefly; carved stone arrows stay fixed."
             level.hasPortals() -> "Swirling portals warp the firefly to their twin."
             level.hasLockedArrows() -> "Carved stone arrows are fixed — route through them."
@@ -125,7 +107,6 @@ fun GameplayScreen(
     }
     val activeBannerText = state.feedbackMessage ?: mechanicNote
 
-    // Ring fills as moves progress or full gold when lantern is lit
     val ringRatio = when {
         state.isLanternLit -> 1f
         state.movesCount == 0 -> 0.25f
@@ -197,9 +178,9 @@ fun GameplayScreen(
                         )
                         Text(
                             text = if (state.isDailyChallenge) {
-                                "7×7 Challenge • ${state.movesCount}/$parTurns turns"
+                                "7×7 Challenge • ${state.movesCount}/$parTurns"
                             } else {
-                                "${level.group.title} • ${state.movesCount}/$parTurns"
+                                "${level.group.title} • ${level.rows}×${level.cols} • ${state.movesCount}/$parTurns"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.3.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -241,76 +222,7 @@ fun GameplayScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Compact Mechanic HUD Pills (only shown when board has Dewdrops or Switch+Gate)
-            if (hasDewdrops || hasSwitchGate) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                ) {
-                    if (hasDewdrops) {
-                        val allCollected = collectedDewdropsCount >= totalDewdrops
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.border(
-                                1.dp,
-                                if (allCollected) colors.tealAccent else colors.cardBorder,
-                                RoundedCornerShape(50)
-                            )
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.WaterDrop,
-                                    contentDescription = null,
-                                    tint = if (allCollected) colors.goldBright else Color(0xFF38BDF8),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "Dewdrops $collectedDewdropsCount/$totalDewdrops",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                    if (hasSwitchGate) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.border(
-                                1.dp,
-                                if (isGateOpenNow) colors.tealAccent else colors.cardBorder,
-                                RoundedCornerShape(50)
-                            )
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isGateOpenNow) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                    contentDescription = null,
-                                    tint = if (isGateOpenNow) colors.tealAccent else Color(0xFFF472B6),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = if (isGateOpenNow) "Gate Open" else "Gate Sealed",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Compact subtle feedback / tip capsule
             Box(
@@ -382,8 +294,6 @@ fun GameplayScreen(
                 level = level,
                 arrowDirections = state.arrowDirections,
                 cumulativeRotations = state.cumulativeRotations,
-                mirrorTilts = state.mirrorTilts,
-                mirrorAngles = state.mirrorAngles,
                 traceResult = state.traceResult,
                 activeStepIndex = state.activeStepIndex,
                 isSimulating = state.isSimulating,
@@ -596,7 +506,6 @@ private fun WinKeepsakeModal(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // 1-3 Gold Star Rating
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -634,7 +543,6 @@ private fun WinKeepsakeModal(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Tilted cream parchment pressed-specimen card over stacked card
                 Box(
                     modifier = Modifier.size(width = 158.dp, height = 180.dp),
                     contentAlignment = Alignment.Center

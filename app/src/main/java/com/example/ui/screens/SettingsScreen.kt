@@ -193,7 +193,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Arrows, mirrors, bridges, switches, and portals",
+                                    text = "Arrows, locked stones, and portals",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
