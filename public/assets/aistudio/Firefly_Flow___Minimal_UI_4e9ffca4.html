@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Firefly Flow – Minimal UI</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--pg:#E9EEF4;--pt:#0F172A;--pm:#64748B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#05080F;--pt:#E8EEF8;--pm:#8A97B5}}
+:root[data-theme="dark"]{--pg:#05080F;--pt:#E8EEF8;--pm:#8A97B5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pt);font-family:'Inter','Segoe UI',Roboto,system-ui,sans-serif;padding:32px 16px 64px}
+h1{font-size:26px;font-weight:600;margin:0;text-align:center;letter-spacing:-.02em}
+.sub{text-align:center;color:var(--pm);margin:6px 0 36px;font-size:14px}
+h2{font-size:15px;font-weight:600;margin:48px 0 16px;text-align:center;color:var(--pm);letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+.phone{width:300px;height:533px;border-radius:40px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 24px 48px rgba(0,0,0,.22);flex:none}
+.dark{--bg:#0B1120;--card:#131B30;--tx:#E8EEF8;--mu:#7C8AA8;--ac:#FBBF24;--tl:#2DD4BF;--gl:rgba(251,191,36,.35);--on:#0B1120}
+.light{--bg:#F8FAFC;--card:#FFFFFF;--tx:#0F172A;--mu:#94A3B8;--ac:#D97706;--tl:#0D9488;--gl:rgba(217,119,6,.22);--on:#fff}
+.light .phone,.phone.light{box-shadow:0 24px 48px rgba(15,23,42,.12)}
+.in{position:absolute;inset:0;padding:48px 24px 0}
+.eyebrow{font-size:11px;color:var(--mu);letter-spacing:.12em;text-transform:uppercase}
+.title{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:4px 0 14px}
+.bar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--mu) 25%,transparent)}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--tl)}
+.meta{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:8px}
+.dock{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:9}
+.dock div{width:52px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--mu)}
+.dock div.on{background:var(--ac);color:var(--on);width:64px}
+.dock svg{width:20px;height:20px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hdr{display:flex;align-items:center;justify-content:space-between}
+.rb{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.board{margin:34px auto 0;width:252px;height:252px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;height:100%}
+.t{border-radius:16px;background:var(--card);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.t .ar{width:20px;height:20px;fill:none;stroke:var(--mu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.t.m{background:color-mix(in srgb,var(--mu) 22%,var(--bg));box-shadow:none}
+.t.f{box-shadow:inset 0 0 0 1.5px var(--mu)}
+.t.p{box-shadow:inset 0 0 0 2px var(--tl)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px 4px var(--gl)}
+.lan{width:20px;height:26px;border-radius:9px;background:var(--ac);box-shadow:0 0 16px 5px var(--gl)}
+.tr{position:absolute;inset:0;pointer-events:none}
+.acts{position:absolute;left:24px;right:24px;bottom:30px;display:flex;flex-direction:column;gap:14px}
+.btn{height:54px;border-radius:999px;background:var(--ac);color:var(--on);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ico{display:flex;justify-content:center;gap:14px}
+.ico .rb{width:48px;height:48px}
+.dim{position:absolute;inset:0;background:rgba(5,8,15,.5);z-index:6}
+.modal{position:absolute;left:20px;right:20px;top:92px;border-radius:36px;background:var(--card);padding:28px 22px 22px;text-align:center;z-index:7;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.modal h3{margin:14px 0 2px;font-size:20px;font-weight:600}
+.modal p{margin:0 0 18px;font-size:12px;color:var(--mu)}
+.kc{border-radius:24px;background:var(--card);padding:14px 10px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.kc span{display:block;font-size:11px;margin-top:6px;color:var(--mu)}
+.kc.l{opacity:.5}
+.mas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+</style></head><body>
+<h1>Firefly Flow</h1>
+<p class="sub">Minimal UI concept · Midnight Dark &amp; Daylight White</p>
+<h2>GARDEN · PLAY · WIN · PROGRESS</h2>
+<div class="row" id="a"></div>
+<h2>DAYLIGHT WHITE</h2>
+<div class="row" id="b"></div>
+
+<script>
+const ic=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
+const G={g:'<path d="M12 21c-5 0-8-4-8-9 5 0 8 3 8 9zm0 0c0-6 3-9 8-9 0 5-3 9-8 9z"/>',p:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',s:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',b:'<path d="M15 6l-6 6 6 6"/>',u:'<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>',r:'<path d="M20 12a8 8 0 10-3 6.2M20 4v5h-5"/>',h:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 00-4-10z"/>',pl:'<path d="M8 5l11 7-11 7z"/>'};
+const dock=a=>`<div class="dock">${['g','p','s'].map((k,i)=>`<div class="${a==i?'on':''}">${ic(G[k])}</div>`).join('')}</div>`;
+const ph=(t,x)=>`<div class="phone ${t}">${x}</div>`;
+
+function hub(t){
+ const pts=[[190,20,'d'],[80,90,'d'],[200,165,'d'],[95,240,'c'],[195,315,'l']];
+ const m=pts.map(([x,y,k],i)=>{
+  const s=k=='d'?'background:var(--tl);color:var(--on)':k=='c'?'background:var(--ac);color:var(--on);box-shadow:0 0 0 8px var(--gl)':'background:var(--card);color:var(--mu);box-shadow:0 1px 3px rgba(0,0,0,.1)';
+  const c=k=='d'?ic('<path d="M5 12l5 5 9-10"/>'):k=='l'?ic('<rect x="6" y="11" width="12" height="9" rx="3"/><path d="M9 11V8a3 3 0 016 0v3"/>'):12+i-3;
+  return `<div style="position:absolute;left:${x-26}px;top:${y-26}px;width:52px;height:52px;border-radius:20px;display:grid;place-items:center;font-weight:600;${s}">${c}</div>`}).join('');
+ return ph(t,`<div class="in"><div class="eyebrow">Chapter 1</div><div class="title">Moonlit Meadow</div><div class="bar"><i style="width:73%"></i></div><div class="meta"><span>11 of 15</span><span>73%</span></div>
+ <div style="position:relative;height:340px;margin:22px -24px 0"><svg width="300" height="340" style="position:absolute;inset:0"><path d="M190 20C190 55 80 55 80 90S200 130 200 165 95 205 95 240 195 280 195 315" fill="none" stroke="var(--mu)" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/></svg>${m}</div></div>${dock(0)}`)}
+
+const A=r=>`<svg class="ar" viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+function board(trail){
+ const sp={'0,0':'s','1,0':'m','3,1':'m','1,4':'m','3,0':'p','4,2':'p','4,4':'l'};
+ const ar={'0,1':0,'0,2':90,'1,2':90,'2,2':0,'2,3':0,'2,4':90,'3,4':90,'1,1':180,'3,3':270,'4,0':90,'0,4':180,'3,2':0,'4,1':270,'4,3':0,'2,1':90,'0,3':180,'1,3':90};
+ let c='';for(let r=0;r<5;r++)for(let k=0;k<5;k++){const q=r+','+k,s=sp[q];
+  c+=`<div class="t ${s=='m'?'m':s=='p'?'p':q=='2,0'?'f':''}">${s=='s'?'<div class="dot"></div>':s=='l'?'<div class="lan"></div>':q=='2,0'?A(0):(!s&&ar[q]!==undefined?A(ar[q]):'')}</div>`}
+ const P=[[0,0],[0,1],[0,2],[1,2],[2,2],[2,3],[2,4],[3,4],[4,4]].map(([r,k])=>[k*51.6+25,r*51.6+25]);
+ let d='M'+P[0];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];d+=` Q${(a[0]+b[0])/2+(i%2?5:-5)},${(a[1]+b[1])/2+(i%2?-5:5)} ${b}`}
+ return `<div class="board"><div class="grid">${c}</div>${trail?`<svg class="tr" viewBox="0 0 252 252"><defs><filter id="b"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="9" opacity=".5" filter="url(#b)" stroke-linecap="round"/><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round"/></svg>`:''}</div>`}
+function game(t,x=''){
+ return ph(t,`<div class="in"><div class="hdr"><div class="rb">${ic(G.b)}</div><div style="text-align:center"><div style="font-weight:600">Level 14</div><div class="eyebrow" style="letter-spacing:.06em">Moonlit Meadow</div></div><div class="rb" style="visibility:hidden"></div></div>${board(1)}</div>
+ <div class="acts"><div class="ico"><div class="rb">${ic(G.u)}</div><div class="rb">${ic(G.r)}</div><div class="rb">${ic(G.h)}</div></div><div class="btn">${ic(G.pl)} Test Path</div></div>${x}`)}
+
+const leaf=`<svg width="84" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="var(--tl)" opacity=".14"/><path d="M50 86V42" stroke="var(--tl)" stroke-width="3"/><path d="M50 62C30 62 22 48 24 34 40 34 50 46 50 62zM50 50C68 50 76 38 74 24 60 24 50 36 50 50z" fill="var(--tl)"/><circle cx="50" cy="30" r="6" fill="var(--ac)"/></svg>`;
+function win(t){return game(t,`<div class="dim"></div><div class="modal">
+<svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="var(--ac)" opacity=".15"/><circle cx="42" cy="42" r="26" fill="var(--ac)" opacity=".25"/><rect x="31" y="28" width="22" height="30" rx="9" fill="var(--ac)"/><rect x="36" y="22" width="12" height="6" rx="3" fill="var(--mu)"/></svg>
+<h3>Lantern lit</h3><p>Level 14 complete</p>
+<div style="background:color-mix(in srgb,var(--mu) 12%,transparent);border-radius:28px;padding:14px;margin-bottom:16px">${leaf}<div style="font-size:13px;font-weight:600;margin-top:4px">Moonpetal Fern</div></div>
+<div class="btn">Next level</div></div>`)}
+
+function gallery(t){
+ const k=i=>i>3?`<div class="kc l"><div style="height:76px;display:grid;place-items:center">${ic('<rect x="6" y="11" width="12" height="9" rx="3"/><path d="M9 11V8a3 3 0 016 0v3"/>')}</div><span>Locked</span></div>`:`<div class="kc"><div style="display:grid;place-items:center">${leaf}</div><span>${['Moonpetal Fern','Glow Clover','Dusk Orchid','Amber Bell'][i]}</span></div>`;
+ return ph(t,`<div class="in"><div class="eyebrow">Progress</div><div class="title">14 of 60</div><div class="bar"><i style="width:23%"></i></div><div class="meta"><span>11 keepsakes</span><span>23%</span></div><div class="mas">${[0,1,2,3,4,5].map(k).join('')}</div></div>${dock(1)}`)}
+
+const F=[hub,game,win,gallery];
+a.innerHTML=F.map(f=>f('dark')).join('');
+b.innerHTML=F.map(f=>f('light')).join('');
+</script></body></html>

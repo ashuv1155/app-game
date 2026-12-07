@@ -1,0 +1,6 @@
+{
+  "name": "Firefly Flow",
+  "description": "A calm offline night-garden directional arrow puzzle game with 30 handcrafted levels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
